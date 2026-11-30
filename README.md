@@ -42,5 +42,14 @@ from the folder they live in.
 
 ## Setup
 
-Copy `.env.example` to `.env` and fill in your API keys. `.env` is git-ignored.
-Never commit it.
+The data-collection notebooks read API keys from a `.env` file in the repo's top folder.
+Create one with these names and your own values. `.env` is git-ignored; never commit it.
+
+```
+TM_API_KEY=
+SG_CLIENT_ID=
+SG_APP_SECRET=
+LASTFM_API_KEY=
+LASTFM_SHARED_SECRET=
+CENSUS_API_KEY=
+```
