@@ -15,10 +15,10 @@ What it does, step by step:
 1. Loads the data (CSV, SQLite database, Excel, parquet, and more).
 2. Works out per-column stats, missing values, distributions, correlations and
    data-quality problems (constant columns, duplicates, outliers).
-3. Writes everything to one self-contained HTML file (we keep these in outputs/).
+3. Writes everything to one self-contained HTML file (we keep these in reports/eda/).
 
 Where it fits: it is a side tool, not a step in the data pipeline, and nothing else
-depends on it. It produced the reports in outputs/ and is the quick way to check a new
+depends on it. It produced the reports in reports/eda/ and is the quick way to check a new
 dataset, for example to decide whether to use tixinfo (to-do step 5).
 
 Command line
@@ -52,7 +52,7 @@ Optional: openpyxl (xlsx), pyarrow (parquet/feather/orc), sqlalchemy (database U
 
 Sample command line usage:
 ----------------
-python3 run_eda.py data/tixinfo.csv -o outputs/tixinfo_report.html
+python3 run_eda.py data/tixinfo.csv -o reports/eda/tixinfo_report.html
 """
 from __future__ import annotations
 
