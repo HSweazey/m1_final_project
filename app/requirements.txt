@@ -1,0 +1,4 @@
+# What Render installs before starting the app (pip install -r requirements.txt)
+dash>=4.5,<5
+dash-bootstrap-components>=2.0,<3
+gunicorn>=23   # the web server Render uses to run the app (Linux only; not needed on Windows)

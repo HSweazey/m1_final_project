@@ -1,0 +1,291 @@
+/* Dash loads every file in assets/ automatically (this file and slides.js). Fonts load in app.py.
+
+   Palette "after dark": taken from the five venue photos in assets/venues/ — deep night blue as
+   the base, magenta and teal stage light as the paired accents, a spotlight amber for the price.
+
+   Contrast (WCAG), checked:
+   - Text: ink on ground 16:1, muted on white 6.7:1 / on ground 6.0:1, white on night 17:1,
+     indigo links on white 8.2:1, amber price on night 9.7:1.
+   - Bars vs their track (graphics need 3:1): magenta 4.1-4.6:1, teal 4.0-4.4:1.
+   - Magenta (raises the price) vs teal (lowers it) stays distinguishable for most colour-blind
+     visitors, unlike red vs green. */
+
+:root {
+  --night-950: #0A0C1A;   /* photo tint, deepest */
+  --night: #141A36;       /* price card, selected pills, mobile menu */
+  --ink: #12142B;         /* body text */
+  --indigo: #3B44A8;      /* links, stats */
+  --dusk: #9FB2CC;        /* small text on night */
+  --magenta: #D6336F;     /* raises the price; focus ring; accents */
+  --magenta-soft: #EC8AAE;
+  --teal: #12839A;        /* lowers the price */
+  --teal-soft: #6CBFCD;
+  --spot: #FFB547;        /* spotlight amber: the price figure, on dark only */
+  --amber-50: #FFF4DE;
+  --amber-line: #F3CF86;
+  --ground: #F3F2F7;      /* page background */
+  --line: #E1DFEA;
+  --line-strong: #C9C6D8;
+  --muted: #585B72;
+
+  --radius: 22px;
+  --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --shadow: 0 10px 30px -12px rgba(18, 20, 43, 0.25), 0 2px 6px -2px rgba(18, 20, 43, 0.08);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- browser surfaces ---------- */
+html { scrollbar-color: var(--line-strong) transparent; }
+body {
+  font-family: var(--body);
+  color: var(--ink);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--magenta); color: #fff; }
+a { color: var(--indigo); text-underline-offset: 0.2em; }
+:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { text-wrap: balance; }
+
+/* ---------- nav: sits over the hero on every page ---------- */
+/* .navbar.site-nav (two classes) so these beat Bootstrap's own .navbar / .bg-* rules */
+.navbar.site-nav {
+  position: absolute; inset: 0 0 auto 0; z-index: 10;
+  background: transparent !important; padding: 1.1rem 0;
+}
+.site-nav .brand {
+  font-family: var(--display); font-weight: 900; font-size: 1.6rem;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #fff;
+}
+.site-nav .nav-link { color: rgba(255, 255, 255, 0.85); font-weight: 600; padding: 0.4rem 0.9rem !important; border-radius: 999px; }
+.site-nav .nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.navbar.site-nav .nav-link.active { color: var(--night); background: #fff; }
+.site-nav .navbar-toggler { border-color: rgba(255, 255, 255, 0.5); }
+@media (max-width: 991.98px) {
+  .site-nav .navbar-collapse { background: var(--night); border-radius: 16px; padding: 0.5rem; margin-top: 0.75rem; }
+}
+
+/* ---------- hero (story pages): night sky with magenta and teal stage glows ---------- */
+.hero {
+  position: relative; overflow: hidden; color: #fff;
+  background:
+    radial-gradient(60% 90% at 90% 0%, rgba(214, 51, 111, 0.45) 0%, transparent 60%),
+    radial-gradient(50% 80% at 15% 100%, rgba(18, 131, 154, 0.35) 0%, transparent 60%),
+    linear-gradient(165deg, #1D2350 0%, var(--night) 55%, var(--night-950) 100%);
+}
+.hero-page { padding: 7.5rem 0 3.5rem; }
+.hero-home { padding: 8.5rem 0 10.5rem; background: var(--night-950); }
+.hero-inner { position: relative; z-index: 2; }
+
+/* ---------- home hero: five venue photos crossfading ----------
+   35 s cycle, 7 s per photo, 1.5 s fades. Each slide runs the same animation, started 7 s
+   after the one before (slide 1 starts 1.5 s "in", so it is fully visible at load).
+   Slides 2-5 get their image only once slides.js adds .ready, so the first photo loads first. */
+.hero-slides { position: absolute; inset: 0; z-index: 0; }
+.slide {
+  position: absolute; inset: 0; opacity: 0;
+  background: center / cover no-repeat;
+  animation: crossfade 35s linear infinite both;
+  animation-delay: calc(var(--i) * 7s - 1.5s);
+}
+.slide-1 { --i: 0; opacity: 1; background-image: url("/assets/venues/venue-1-arena.jpg"); background-position: 50% 35%; }
+.slide-2 { --i: 1; background-position: 50% 60%; }
+.slide-3 { --i: 2; background-position: 50% 45%; }
+.slide-4 { --i: 3; background-position: 60% 40%; }
+.slide-5 { --i: 4; background-position: 50% 40%; }
+.hero-slides.ready .slide-2 { background-image: url("/assets/venues/venue-2-amphitheater.jpg"); }
+.hero-slides.ready .slide-3 { background-image: url("/assets/venues/venue-3-hall.jpg"); }
+.hero-slides.ready .slide-4 { background-image: url("/assets/venues/venue-4-club.jpg"); }
+.hero-slides.ready .slide-5 { background-image: url("/assets/venues/venue-5-theater.jpg"); }
+@keyframes crossfade {
+  0%      { opacity: 0; }
+  4.3%    { opacity: 1; }   /* 1.5 s fade in  */
+  20%     { opacity: 1; }   /* hold to 7 s    */
+  24.3%   { opacity: 0; }   /* 1.5 s fade out */
+  100%    { opacity: 0; }
+}
+/* one tint over every photo: heavy on the left where the headline sits, fading to the page below */
+.hero-slides::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10, 12, 26, 0.92) 0%, rgba(10, 12, 26, 0.78) 45%, rgba(10, 12, 26, 0.4) 100%),
+    linear-gradient(180deg, rgba(10, 12, 26, 0) 50%, rgba(10, 12, 26, 0.9) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide { animation: none; }       /* only the first photo, still */
+  .slide-1 { opacity: 1; }
+}
+
+/* soft stage-light glows drifting over the photos: the page's one other motion */
+.blobs { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; filter: blur(60px); will-change: transform; opacity: 0.22; }
+.blob-1 { width: 40vw; height: 40vw; right: -10vw; top: -16vw; background: var(--magenta);
+          animation: drift-a 22s var(--ease-out) infinite alternate; }
+.blob-2 { width: 34vw; height: 34vw; right: 24vw; bottom: -22vw; background: var(--teal);
+          animation: drift-b 26s var(--ease-out) infinite alternate; }
+.blob-3 { width: 16vw; height: 16vw; left: 42vw; top: -6vw; background: var(--spot); opacity: 0.12;
+          animation: drift-a 30s var(--ease-out) infinite alternate-reverse; }
+@keyframes drift-a { to { transform: translate3d(-6vw, 5vw, 0) scale(1.12); } }
+@keyframes drift-b { to { transform: translate3d(5vw, -4vw, 0) scale(0.92); } }
+@media (prefers-reduced-motion: reduce) { .blob { animation: none; } }
+
+.hero-title {
+  font-family: var(--display); font-weight: 900; text-transform: uppercase;
+  font-size: clamp(3.2rem, 9vw, 6rem); line-height: 0.9; letter-spacing: 0.01em; margin-bottom: 1.25rem;
+}
+.hero-page .hero-title { font-size: clamp(2.8rem, 7vw, 4.8rem); margin-bottom: 0.75rem; }
+.hero-sub { font-size: 1.15rem; max-width: 34rem; color: rgba(255, 255, 255, 0.9); margin: 0; line-height: 1.55; }
+
+/* ---------- simulator ---------- */
+.sim-wrap { margin-top: -7rem; position: relative; z-index: 3; padding-bottom: 3rem; }
+
+.panel { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.75rem;
+         scroll-margin-top: 1.5rem; }  /* breathing room when a link scrolls to a panel */
+.panel-title { font-size: 1.15rem; font-weight: 800; margin-bottom: 1.25rem; letter-spacing: -0.01em; }
+.panel-note { color: var(--muted); font-size: 0.92rem; margin: -0.6rem 0 1.25rem; }
+
+.field { margin-bottom: 1.4rem; }
+.field:last-child { margin-bottom: 0; }
+.field-label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 0.5rem; }
+
+/* Dash 4 draws dcc.Dropdown as one <button class="dash-dropdown ..."> carrying our className */
+button.dash-dropdown.select {
+  font-size: 1rem; min-height: 48px; border-radius: 14px !important; color: var(--ink);
+  border: 1px solid var(--line) !important; background: var(--ground) !important;
+  transition: border-color 180ms var(--ease-out), background 180ms var(--ease-out);
+}
+button.dash-dropdown.select:hover { border-color: var(--line-strong) !important; background: #fff !important; }
+button.dash-dropdown.select[aria-expanded="true"] { border-color: var(--night) !important; background: #fff !important; }
+
+/* pill groups (radio buttons drawn as segmented pills) */
+.pill-group { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pill-group .form-check { padding: 0; margin: 0; }
+.pill {
+  display: inline-block; cursor: pointer; user-select: none;
+  padding: 0.5rem 0.95rem; border-radius: 999px; font-weight: 600; font-size: 0.92rem;
+  color: var(--muted); background: var(--ground); border: 1px solid var(--line);
+  transition: background 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+.pill:hover { border-color: var(--line-strong); color: var(--ink); }
+.pill.pill-on { background: var(--night); border-color: var(--night); color: #fff; }
+.btn-check:focus-visible + .pill { outline: 3px solid var(--magenta); outline-offset: 2px; }
+
+/* the price card: night blue with one big spotlight-amber figure */
+.price-card {
+  border-radius: var(--radius); color: #fff; padding: 1.75rem 1.75rem 1.5rem; margin-bottom: 1.5rem;
+  background:
+    radial-gradient(70% 110% at 100% 0%, rgba(214, 51, 111, 0.35) 0%, transparent 65%),
+    radial-gradient(60% 100% at 0% 100%, rgba(18, 131, 154, 0.3) 0%, transparent 65%),
+    var(--night);
+  box-shadow: 0 18px 40px -16px rgba(18, 20, 43, 0.6);
+}
+.price-title { font-size: 1rem; font-weight: 700; margin: 0; color: rgba(255, 255, 255, 0.92); }
+.price-figure {
+  font-family: var(--display); font-weight: 800; font-size: clamp(4.5rem, 11vw, 6rem); line-height: 1;
+  font-variant-numeric: tabular-nums; margin: 0.35rem 0 0.25rem; color: var(--spot);
+}
+.price-note { margin: 0 0 1rem; color: var(--dusk); font-size: 0.95rem; }
+.price-summary {
+  margin: 0; padding-top: 0.9rem; border-top: 1px solid rgba(159, 178, 204, 0.3);
+  font-weight: 600; font-size: 0.95rem; color: #fff;
+}
+
+/* field extras: label row with a link on the right, small help line under a control */
+.field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.field-link, .note-link { font-size: 0.85rem; font-weight: 700; color: var(--indigo); text-decoration: underline; }
+.field-link:hover, .note-link:hover { color: var(--night); }
+.field-help { margin: 0.45rem 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+.note-link { display: inline-block; margin: -0.6rem 0 1.25rem; }
+
+/* typed start time: same shape as the dropdowns */
+.time-input.form-control {
+  max-width: 11rem; min-height: 48px; border-radius: 14px; font-size: 1rem; font-weight: 600; color: var(--ink);
+  border: 1px solid var(--line); background: var(--ground); font-variant-numeric: tabular-nums;
+}
+.time-input.form-control:focus { border-color: var(--night); background: #fff; box-shadow: none; }
+
+/* the breakdown: diverging bars from a typical show; Artist and Venue open into their pieces */
+.bd { display: grid; gap: 0.35rem; }
+.bd-row {
+  display: grid; grid-template-columns: minmax(8rem, 10.5rem) 1fr 4rem; align-items: center; gap: 0.9rem;
+  padding: 0.45rem 0.6rem; border-radius: 12px;
+}
+.bd-label { display: flex; flex-direction: column; line-height: 1.25; }
+.bd-name { font-weight: 700; font-size: 0.92rem; }
+.bd-detail { font-size: 0.78rem; color: var(--muted); }
+.bd-detail:empty { display: none; }
+.bd-track { position: relative; height: 14px; border-radius: 999px; background: var(--ground); }
+.bd-axis { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--line-strong); }
+.bd-bar { position: absolute; top: 0; height: 100%; transition: width 520ms var(--ease-out); }
+.bd-bar.up { background: var(--magenta); border-radius: 0 999px 999px 0; }
+.bd-bar.down { background: var(--teal); border-radius: 999px 0 0 999px; }
+.bd-amount { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bd-amount.up, .bd-amount.down { color: var(--ink); }
+
+/* groups: the summary row has an open/close chevron; the pieces sit indented underneath */
+.bd-group { border-radius: 12px; }
+.bd-group[open] { background: var(--ground); }
+.bd-summary { list-style: none; cursor: pointer; border-radius: 12px; }
+.bd-summary::-webkit-details-marker { display: none; }
+.bd-summary:hover .bd-row { background: var(--ground); }
+.bd-summary .bd-name::after {
+  content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin-left: 0.5em; vertical-align: 0.15em;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg); transition: transform 200ms var(--ease-out);
+}
+.bd-group[open] .bd-summary .bd-name::after { transform: rotate(-135deg); vertical-align: -0.05em; }
+.bd-parts { padding: 0 0 0.4rem; }
+.bd-group[open] .bd-track { background: #fff; }  /* keep tracks visible on the tinted group */
+/* indent only the label, so every row's bar shares the same zero line */
+.bd-sub .bd-label { padding-left: 1.1rem; }
+.bd-sub .bd-name { font-weight: 600; font-size: 0.85rem; }
+.bd-sub .bd-track { height: 9px; }
+.bd-sub .bd-bar.up { background: var(--magenta-soft); }   /* lighter shades for the pieces */
+.bd-sub .bd-bar.down { background: var(--teal-soft); }
+.bd-sub .bd-amount { font-size: 0.85rem; }
+@media (max-width: 575.98px) {
+  .bd-row { grid-template-columns: 6.5rem 1fr 3.4rem; gap: 0.6rem; padding: 0.4rem; }
+  .bd-sub .bd-label { padding-left: 0.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .bd-bar, .bd-summary .bd-name::after { transition: none; } }
+
+.demo-flag {
+  margin: 1.4rem 0 0; font-size: 0.85rem; font-weight: 600; color: var(--ink);
+  background: var(--amber-50); border: 1px solid var(--amber-line); border-radius: 12px; padding: 0.55rem 0.8rem;
+}
+
+/* ---------- story pages ---------- */
+.page-wrap { padding: 2.5rem 0 3.5rem; }
+.page-wrap .panel + .panel { margin-top: 1.5rem; }
+.lede { font-size: 1.1rem; color: var(--muted); margin-bottom: 0; }  /* fills the panel's width */
+
+.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
+@media (min-width: 768px) { .steps { grid-template-columns: repeat(4, 1fr); } }
+.steps li { counter-increment: step; padding-top: 3.2rem; position: relative; font-weight: 600; }
+.steps li::before {
+  content: counter(step); position: absolute; top: 0; left: 0;
+  font-family: var(--display); font-weight: 900; font-size: 2.6rem; line-height: 1; color: var(--magenta);
+}
+
+.sources { display: grid; gap: 0; }
+.source { display: grid; grid-template-columns: 1fr; gap: 0.25rem 1.5rem; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.source:first-child { border-top: none; padding-top: 0; }
+@media (min-width: 768px) { .source { grid-template-columns: 12rem 1fr auto; align-items: baseline; } }
+.source-name { font-weight: 800; }
+.source-what { color: var(--muted); }
+.source-stat { font-weight: 800; color: var(--indigo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* funnel: how 48,048 shows became the modelling set */
+.funnel { display: grid; gap: 0.8rem; }
+.funnel-row { display: grid; grid-template-columns: 1fr; gap: 0.35rem; }
+.funnel-head { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; font-size: 0.95rem; }
+.funnel-count { font-weight: 800; font-variant-numeric: tabular-nums; }
+.funnel-bar { height: 16px; border-radius: 999px; background: linear-gradient(90deg, var(--magenta), var(--indigo) 60%, var(--teal)); }
+
+.empty-state { color: var(--muted); margin: 0; }
+
+/* ---------- footer ---------- */
+.site-footer { color: var(--muted); font-size: 0.85rem; padding: 1.75rem 0 2.25rem; }
+.footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; }
+.photo-credits a { color: var(--muted); }
