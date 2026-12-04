@@ -7,7 +7,7 @@ from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 
 # Load historical pricing data
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 history = pd.read_csv(
     DATA_DIR / "price_history.csv",
