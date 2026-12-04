@@ -9,9 +9,9 @@ import dash_bootstrap_components as dbc
 # Load historical pricing data
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
-history = pd.read_csv(
-    DATA_DIR / "price_history.csv",
-    usecols=[
+history = pd.read_parquet(
+    DATA_DIR / "price_history.parquet",
+    columns=[
         "daysToEvent",
         "medianPrice",
         "medianPriceBeforeFees",
@@ -143,7 +143,7 @@ layout = dbc.Container([
     ),
 
     html.P(
-        "Source: Gametime price_history.csv. "
+        "Source: Gametime price_history.parquet. "
         "Restricted to 0-90 days before the event and "
         "observations with at least three listings.",
         className="text-muted"
