@@ -3,7 +3,7 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import html
 
-from components import page_hero, panel
+from archive.app.components import page_hero, panel
 
 dash.register_page(__name__, path="/team", name="Team", order=4)
 

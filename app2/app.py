@@ -4,9 +4,10 @@ from pages import fair_price
 from pages import over_underpriced
 from pages import model_performance
 from pages import home
-from pages import explore
 from pages import feature_selection
 from pages import when_to_buy
+from pages import explore
+from pages import simulation
 from dash import Dash, html, dcc
 import dash_bootstrap_components as dbc
 
@@ -34,6 +35,7 @@ app.layout = dbc.Container([
     dbc.Tabs([
         dbc.Tab(home.layout, label="Home"),
         dbc.Tab(explore.layout, label="Explore Data"),
+        dbc.Tab(simulation.layout, label="Simulation"),
         dbc.Tab(feature_selection.layout, label="Feature Selection"),
         dbc.Tab(model_performance.layout, label="Model Performance"),
         dbc.Tab(fair_price.layout, label="Fair Price Estimator"),

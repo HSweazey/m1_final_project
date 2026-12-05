@@ -53,14 +53,6 @@ layout = dbc.Container([
                 html.P("Artist popularity")
             ])),
             md=4
-        ),
-
-        dbc.Col(
-            dbc.Card(dbc.CardBody([
-                html.H4("MusicBrainz"),
-                html.P("Artist type and years")
-            ])),
-            md=4
         )
 
     ], className="mb-4"),

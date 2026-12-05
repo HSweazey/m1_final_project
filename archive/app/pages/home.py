@@ -5,7 +5,7 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import ALL, Input, Output, callback, ctx, dcc, html
 
-import predictor
+import archive.app.predictor as predictor
 
 dash.register_page(__name__, path="/", name="Simulator", order=0)
 

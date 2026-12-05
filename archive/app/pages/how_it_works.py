@@ -4,8 +4,8 @@ import dash
 import dash_bootstrap_components as dbc
 from dash import dcc, html
 
-import predictor
-from components import page_hero, panel
+import archive.app.predictor as predictor
+from archive.app.components import page_hero, panel
 
 dash.register_page(__name__, path="/how-it-works", name="How It Works", order=1)
 
