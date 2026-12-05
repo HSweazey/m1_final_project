@@ -1,26 +1,5 @@
 """
-Load the data/gametime*.csv files into a single SQLite table (data/music.db).
-run ONCE to build the database
-
-What this script is for
-    - turns the raw Gametime CSV files into one database that the rest of the project can query
-
-Why 
-    - the Gametime data is about 1.9 million rows spread over two big CSV files, which is slow 
-    and awkward to load into pandas every time. A SQLite database lets every other notebook pull 
-    just the rows and columns it needs.
-
-step by step:
-    1. Finds the Gametime CSVs in data/gametime/.
-    2. Checks the columns match, fixes the date formats, and loads the rows in chunks.
-    3. Skips duplicate rows (same _primaryKey) and adds indexes on eventId and date.
-    4. Writes data/music.db (table "gametime"). If the file already exists it asks before
-    rebuilding.
-
-Where it fits
-    - this is the first step. Run it ONCE. 02_music_exploration.ipynb, 
-    04_artists.ipynb and the Gametime shows table (to-do step 1) all read data/music.db.
----------------------------------------------------------------------
+Loads the gametime.csv downloaded from Rebrowser.net into a database. Deals with dtypes
 """
 
 import sqlite3
@@ -50,7 +29,6 @@ REAL_COLS = [
     "reportedMinPrice", "reportedMaxPrice", "reportedAvgPrice",
 ]
 
-# Column order as it appears in the CSVs.
 COLUMNS = [
     "_primaryKey", "_firstSeenAt", "_lastSeenAt", "date", "dayState", "crawls",
     "truncated", "daysToEvent", "eventId", "eventName", "eventStartAt", "venueName",
@@ -83,7 +61,6 @@ def create_table(conn: sqlite3.Connection) -> None:
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
-    # SQLite has no datetime type, so store timestamps/dates as ISO-8601 text.
     for c in TIMESTAMP_COLS:
         df[c] = pd.to_datetime(df[c]).dt.strftime("%Y-%m-%d %H:%M:%S.%f").str[:-3]
     for c in DATE_COLS:
