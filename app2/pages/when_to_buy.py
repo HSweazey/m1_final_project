@@ -6,59 +6,11 @@ import plotly.express as px
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 
-# Load historical pricing data
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# Median price by days before the concert, summarised from the Gametime
+# price history (~1.6M rows) by app2/build_app_data.py so the repo stays small.
+DATA_DIR = Path(__file__).resolve().parents[1] / "app_data"
 
-history = pd.read_parquet(
-    DATA_DIR / "price_history.parquet",
-    columns=[
-        "daysToEvent",
-        "medianPrice",
-        "medianPriceBeforeFees",
-        "listings",
-        "eventId"
-    ]
-)
-
-# Clean historical data
-history["daysToEvent"] = pd.to_numeric(
-    history["daysToEvent"], errors="coerce"
-)
-
-history = history[
-    history["daysToEvent"].between(0, 90)
-].copy()
-
-history = history[history["listings"] >= 3]
-
-# Remove invalid prices
-for col in ["medianPrice", "medianPriceBeforeFees"]:
-    history[col] = pd.to_numeric(
-        history[col], errors="coerce"
-    )
-    history.loc[history[col] <= 0, col] = float("nan")
-
-# Aggregate data before displaying graphs
-daily = history.groupby("daysToEvent").agg(
-
-    price_with_fees=("medianPrice", "median"),
-
-    price_before_fees=("medianPriceBeforeFees", "median"),
-
-    median_listings=("listings", "median"),
-
-    concerts=("eventId", "nunique"),
-
-    observations=("eventId", "size"),
-
-    before_fee_count=("medianPriceBeforeFees", "count"),
-
-    with_fee_count=("medianPrice", "count")
-
-).reset_index()
-
-# Free memory after aggregation
-del history
+daily = pd.read_csv(DATA_DIR / "price_by_days.csv")
 
 # When to Buy page layout
 layout = dbc.Container([

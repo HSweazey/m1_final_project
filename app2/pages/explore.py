@@ -5,21 +5,11 @@ import plotly.express as px
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 
-# Load one row per show: joined_table has prices, artist popularity and venue
-# supply; model_table adds the cleaned genre label.
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+# Load one row per show (prices, artist popularity, venue supply and genre).
+# app_data/ is committed to the repo; rebuild it with app2/build_app_data.py.
+DATA_DIR = Path(__file__).resolve().parents[1] / "app_data"
 
-joined = pd.read_csv(
-    DATA_DIR / "joined_table.csv",
-    usecols=[
-        "event_id", "artist_key", "artist_name", "venue", "city", "state",
-        "start_local", "weekday", "price_median", "listings",
-        "listeners", "venue_listings"
-    ]
-)
-genres = pd.read_csv(DATA_DIR / "model_table.csv", usecols=["event_id", "genre"])
-
-df = joined.merge(genres, on="event_id", how="inner")
+df = pd.read_csv(DATA_DIR / "shows.csv")
 df = df.dropna(subset=["price_median"])
 df["start_local"] = pd.to_datetime(df["start_local"])
 
