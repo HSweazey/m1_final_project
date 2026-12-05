@@ -6,14 +6,9 @@ import plotly.express as px
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 
-<<<<<<< HEAD
-# Load historical pricing data
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-=======
 # Median price by days before the concert, summarised from the Gametime
 # price history (~1.6M rows) by app2/build_app_data.py so the repo stays small.
 DATA_DIR = Path(__file__).resolve().parents[1] / "app_data"
->>>>>>> a37cdbea3d8a6b8706d32472e627a649b31ec206
 
 daily = pd.read_csv(DATA_DIR / "price_by_days.csv")
 
