@@ -1,0 +1,8 @@
+dash>=2.17
+dash-bootstrap-components>=1.6
+pandas>=2.0
+numpy>=1.26
+plotly>=5.20
+scikit-learn==1.9.*  # must match the version that saved models/ols_model.joblib
+joblib>=1.3
+gunicorn>=22.0  # only for deploying (gunicorn app:server)

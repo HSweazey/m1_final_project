@@ -8,7 +8,7 @@ import dash_bootstrap_components as dbc
 
 # Paths
 APP_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = APP_DIR.parent / "data"
+DATA_DIR = APP_DIR / "app_data"  # committed; rebuild with build_app_data.py
 MODEL_DIR = APP_DIR / "models"
 
 # Saved OLS model (a sklearn Pipeline) and the exact columns it expects
@@ -21,19 +21,7 @@ CAT_COLS = ["weekday", "is_weekend", "on_tour", "artist_type", "venue_tier",
 TEST_LOG_RMSE = 0.670
 
 # Load one row per show, with genre from the model table
-shows = pd.read_csv(
-    DATA_DIR / "joined_table.csv",
-    usecols=[
-        "event_id", "artist_key", "artist_name", "venue_key", "venue", "city",
-        "state", "price_median", "n_priced_days", "listeners", "log_listeners",
-        "plays_per_listener", "n_shows", "n_venues", "years_active", "top_tag",
-        "artist_type", "on_tour", "lat", "lon", "median_max_listings",
-        "venue_listings", "sg_upcoming_events", "median_income", "venue_tier"
-    ]
-).merge(
-    pd.read_csv(DATA_DIR / "model_table.csv", usecols=["event_id", "genre"]),
-    on="event_id", how="inner"
-)
+shows = pd.read_csv(DATA_DIR / "shows.csv")
 
 
 def most_common(s):

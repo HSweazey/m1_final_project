@@ -82,3 +82,16 @@ CENSUS_API_KEY=
 ```
 
 ### SeatGeek
+
+## Running the app
+
+The dashboard in `app2/` runs from a fresh clone; it doesn't need the gitignored `data/` folder.
+
+```
+pip install -r app2/requirements.txt
+python app2/app.py        # then open http://127.0.0.1:8051
+```
+
+The app reads small committed files in `app2/app_data/` and the saved model in `app2/models/`.
+When `data/joined_table.csv`, `data/model_table_all.csv` or `data/price_history.parquet` change,
+rebuild the app's copies with `python app2/build_app_data.py` and commit `app2/app_data/`.
