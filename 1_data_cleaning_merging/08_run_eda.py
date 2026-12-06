@@ -1,58 +1,23 @@
 #!/usr/bin/env python3
 """
-eda.py - one-file exploratory data analysis that writes a self-contained HTML report.
+Step 08: automatic EDA reports (side tool)
 
-What this script is for
------------------------
-In one line: a reusable tool that gives a quick, automatic first look at any dataset and
-saves it as an HTML report you can open in a browser.
+This script gives a quick first look at any dataset and saves it as one HTML report
+you can open in a browser. The report shows each column's stats, missing values,
+distributions and correlations, and flags common data problems like constant
+columns, duplicates and outliers.
 
-Why the project needs it: we have several datasets (the two Gametime CSVs, music.db,
-tixinfo) and need to understand each one quickly before deciding how to use it. This
-makes that check take one command instead of a custom notebook each time.
+We used it to check each dataset before deciding how to use it, instead of writing a
+new notebook every time. The reports are in reports/eda/ (the Gametime data,
+music.db and the joined table). It isn't a step in the pipeline, and nothing else
+depends on it.
 
-What it does, step by step:
-1. Loads the data (CSV, SQLite database, Excel, parquet, and more).
-2. Works out per-column stats, missing values, distributions, correlations and
-   data-quality problems (constant columns, duplicates, outliers).
-3. Writes everything to one self-contained HTML file (we keep these in reports/eda/).
+How to run it (from the repo root):
+    python 1_data_cleaning_merging/08_run_eda.py data/joined_table.csv -o reports/eda/joined_table_eda.html
+    python 1_data_cleaning_merging/08_run_eda.py data/music.db --table gametime -o reports/eda/music_db_report.html
 
-Where it fits: it is a side tool, not a step in the data pipeline, and nothing else
-depends on it. It produced the reports in reports/eda/ and is the quick way to check a new
-dataset, for example to decide whether to use tixinfo (to-do step 5).
-
-Command line
-------------
-    python eda.py data.csv
-    python eda.py data.xlsx --sheet "Sales 2024" -o sales_report.html
-    python eda.py warehouse.db --table orders
-    python eda.py warehouse.db --query "SELECT * FROM orders WHERE total > 0"
-    python eda.py postgresql://user:pw@host/dbname --table customers
-
-Python / notebook
------------------
-    import eda
-    path = eda.generate_report("data.parquet")            # writes eda_report.html
-    path = eda.generate_report(df, title="My DataFrame")  # works on DataFrames too
-
-    res = eda.analyze(df)             # no HTML, just the computed tables
-    res.findings                      # data-quality issues (DataFrame)
-    res.numeric_summary               # per-column stats (DataFrame)
-
-Supported inputs
-----------------
-Anything pandas can read: csv/tsv/txt (+ .gz/.zip/.bz2/.xz), xlsx/xls/ods, json/jsonl,
-parquet, feather, orc, stata, sas, spss, xml, pickle (trusted files only), a pandas
-DataFrame, SQLite files, SQLAlchemy URLs (needs `sqlalchemy` + the DB driver), or an
-open SQLAlchemy engine / sqlite3 connection.
-
-Requires: pandas, numpy, matplotlib.
-Optional: openpyxl (xlsx), pyarrow (parquet/feather/orc), sqlalchemy (database URLs),
-          pyreadstat (spss).
-
-Sample command line usage:
-----------------
-python3 run_eda.py data/tixinfo.csv -o reports/eda/tixinfo_report.html
+It reads CSV, Excel, parquet, JSON and SQLite files, among others. It needs pandas,
+numpy and matplotlib (openpyxl for Excel and pyarrow for parquet are optional).
 """
 from __future__ import annotations
 
