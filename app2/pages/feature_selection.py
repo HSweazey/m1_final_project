@@ -305,3 +305,229 @@ layout.children.extend([
     )
 
 ])
+
+# Full vs selected feature sets
+feature_reduction = pd.DataFrame({
+    "Feature Set": ["Full", "Selected"],
+    "Predictors Retained": [18, 10],
+    "Predictors Removed": [0, 8]
+})
+
+#Graph: Original predictor reduction
+reduction_fig = px.bar(
+    feature_reduction,
+    x="Feature Set",
+    y=["Predictors Retained", "Predictors Removed"],
+    barmode="stack",
+    title="Original Predictor Reduction",
+    template=PLOT_TEMPLATE
+)
+
+reduction_fig.update_layout(
+    yaxis_title="Number of Original Predictors",
+    xaxis_title="Feature Set"
+)
+
+# Full vs. selected feature sets section
+layout.children.extend([
+
+    html.Hr(),
+
+    html.H3("Full vs. Selected Feature Sets"),
+
+    html.P(
+        "Compare the full and selected feature sets to understand "
+        "the balance between model complexity and predictive performance."
+    ),
+
+    # Summary cards
+    dbc.Row([
+
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H6("Full Predictors"),
+            html.H2("18")
+        ])), md=4),
+
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H6("Selected Predictors"),
+            html.H2("10")
+        ])), md=4),
+
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H6("Predictor Reduction"),
+            html.H2("44.4%")
+        ])), md=4)
+
+    ], className="mb-4"),
+
+    # Feature reduction graph
+    dcc.Graph(figure=reduction_fig),
+
+])
+
+# Encoded feature retention comparison
+feature_comparison = pd.DataFrame({
+    "Feature Set": ["Full - Elastic Net", "Selected - Lasso"],
+    "Original Predictors": [18, 10],
+    "Total Encoded Features": [45, 24],
+    "Features Kept": [36, 20],
+    "Features Removed": [9, 4],
+    "CV RMSE": [0.4963, 0.4975],
+    "Test RMSE": [0.4900, 0.4922]
+})
+
+# Graph: Encoded features retained and removed
+retention_fig = px.bar(
+    feature_comparison,
+    x="Feature Set",
+    y=["Features Kept", "Features Removed"],
+    barmode="stack",
+    title="Encoded Feature Retention: Full vs. Selected",
+    template=PLOT_TEMPLATE
+)
+
+retention_fig.update_layout(
+    yaxis_title="Number of Encoded Features",
+    xaxis_title="Feature Set"
+)
+
+# Graph: Full vs. selected predictive performance
+performance_comparison_fig = px.bar(
+    feature_comparison,
+    x="Feature Set",
+    y=["CV RMSE", "Test RMSE"],
+    barmode="group",
+    title="Predictive Performance: Full vs. Selected",
+    template=PLOT_TEMPLATE
+)
+
+performance_comparison_fig.update_layout(
+    yaxis_title="RMSE (Log Price)",
+    xaxis_title="Feature Set"
+)
+
+# Display full vs. selected comparison graphs
+layout.children.extend([
+
+    html.H4("Feature Retention and Model Performance"),
+
+    dbc.Row([
+
+        dbc.Col(
+            dcc.Graph(figure=retention_fig),
+            md=6
+        ),
+
+        dbc.Col(
+            dcc.Graph(figure=performance_comparison_fig),
+            md=6
+        )
+
+    ], className="mb-4"),
+
+])
+
+# Full vs. selected feature comparison table
+layout.children.extend([
+
+    html.H4("Feature Set Comparison"),
+
+    dbc.Table.from_dataframe(
+        feature_comparison,
+        striped=True,
+        bordered=True,
+        hover=True,
+        responsive=True
+    ),
+
+    html.P(
+        "Lower RMSE indicates better predictive performance. "
+        "The selected feature set uses fewer predictors.",
+        className="text-muted"
+    ),
+
+])
+
+# Encoded features removed by the best models
+removed_features_comparison = pd.DataFrame({
+    "Full - Elastic Net": [
+        "on_tour",
+        "genre_country",
+        "genre_pop",
+        "genre_unknown",
+        "weekday_Friday",
+        "weekday_Monday",
+        "weekday_Wednesday",
+        "time_of_day_early",
+        "month_10"
+    ],
+    "Selected - Lasso": [
+        "genre_country",
+        "genre_pop",
+        "genre_unknown",
+        "time_of_day_early",
+        "",
+        "",
+        "",
+        "",
+        ""
+    ]
+})
+
+# Display removed features
+layout.children.extend([
+
+    html.H4("Encoded Features Removed"),
+
+    html.P(
+        "These encoded features had coefficients "
+        "shrunk to exactly zero."
+    ),
+
+    dbc.Table.from_dataframe(
+        removed_features_comparison,
+        striped=True,
+        bordered=True,
+        hover=True,
+        responsive=True
+    ),
+
+])
+
+# Full vs. selected feature set findings
+layout.children.extend([
+
+    html.H4("Key Findings: Full vs. Selected Features"),
+
+    html.Ul([
+
+        html.Li(
+            "Feature selection reduced the original "
+            "predictors from 18 to 10, a reduction of 44.4%."
+        ),
+
+        html.Li(
+            "Regularization further reduces model complexity "
+            "by shrinking some coefficients to zero."
+        ),
+
+        html.Li(
+            "Comparing cross-validation and test RMSE helps "
+            "evaluate the trade-off between model complexity "
+            "and predictive performance."
+        ),
+
+        html.Li(
+            "Original predictors and encoded features "
+            "represent different levels of feature reduction."
+        )
+
+    ]),
+
+    html.P(
+        "Sources: 10A_enet_full.ipynb and "
+        "10B_enet_selected.ipynb.",
+        className="text-muted"
+    )
+
+])

@@ -122,3 +122,195 @@ def predict_price(concert, listings, model_name):
         html.H5("All models on this show"),
         dbc.Table.from_dataframe(others, striped=True, bordered=True, hover=True),
     ])
+
+# Concert information section
+layout.children.extend([
+
+    html.Hr(),
+
+    html.H3("Concert Information"),
+
+    html.Div(id="fair-concert-info")
+
+])
+
+# Update concert information
+@callback(
+    Output("fair-concert-info", "children"),
+    Input("fair-concert", "value")
+)
+def update_concert_info(concert):
+
+    if concert is None:
+        return dbc.Alert(
+            "Please select a concert.",
+            color="warning"
+        )
+
+    row = shows.loc[concert]
+
+    concert_info = pd.DataFrame({
+        "Concert Details": [
+            "Artist",
+            "Genre",
+            "Venue",
+            "Location",
+            "Concert Date"
+        ],
+        "Information": [
+            row["artist_name"],
+            row["genre"],
+            row["venue"],
+            f"{row['city']}, {row['state']}",
+            str(row["start_local"])[:10]
+        ]
+    })
+
+    return dbc.Table.from_dataframe(
+        concert_info,
+        striped=True,
+        bordered=True,
+        hover=True,
+        responsive=True
+    )
+
+# Estimated vs. actual price difference
+layout.children.extend([
+
+    html.Hr(),
+
+    html.H3("Estimated vs. Actual Price"),
+
+    html.P(
+        "Compare the model's estimated ticket price "
+        "with the recorded median resale price."
+    ),
+
+    html.Div(id="fair-price-difference"),
+
+    html.Small(
+        "Changing ticket listings creates a hypothetical "
+        "estimate, while the actual price remains historical.",
+        className="text-muted"
+    )
+
+])
+
+# Calculate price difference
+@callback(
+    Output("fair-price-difference", "children"),
+    Input("fair-concert", "value"),
+    Input("fair-listings", "value"),
+    Input("model-picker", "value")
+)
+def update_price_difference(concert, listings, model_name):
+
+    if concert is None or listings is None or listings < 1:
+        return dbc.Alert(
+            "Please enter valid values.",
+            color="warning"
+        )
+
+    row = shows.loc[[concert]].copy()
+
+    row["log_listings_vs_venue"] = (
+        np.log(listings) - row["log_venue_listings"]
+    )
+
+    predicted_price = float(predict(model_name, row)[0])
+    actual_price = float(row["price_median"].iloc[0])
+
+    difference = actual_price - predicted_price
+    percent_difference = (difference / predicted_price) * 100
+
+    return dbc.Row([
+
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H5("Actual Minus Estimated Price"),
+            html.H2(f"${difference:+,.2f}")
+        ])), md=6),
+
+        dbc.Col(dbc.Card(dbc.CardBody([
+            html.H5("Percentage Difference"),
+            html.H2(f"{percent_difference:+.1f}%")
+        ])), md=6)
+
+    ], className="mb-3")
+
+# Import visualization libraries
+import plotly.express as px
+from theme import PLOT_TEMPLATE
+
+# Model price comparison section
+layout.children.extend([
+
+    html.Hr(),
+
+    html.H3("Price Predictions Across Models"),
+
+    html.P(
+        "Compare estimated ticket prices across all five "
+        "predictive models for the selected concert."
+    ),
+
+    dcc.Graph(id="fair-model-comparison"),
+
+    html.Small(
+        "The reference line represents the actual median "
+        "resale price.",
+        className="text-muted"
+    )
+
+])
+
+# Update model price comparison chart
+@callback(
+    Output("fair-model-comparison", "figure"),
+    Input("fair-concert", "value"),
+    Input("fair-listings", "value"),
+    Input("model-picker", "value")
+)
+def update_model_comparison(concert, listings, model_name):
+
+    if concert is None or listings is None or listings < 1:
+        return px.bar(
+            title="Please enter valid values",
+            template=PLOT_TEMPLATE
+        )
+
+    row = shows.loc[[concert]].copy()
+
+    row["log_listings_vs_venue"] = (
+        np.log(listings) - row["log_venue_listings"]
+    )
+
+    actual_price = float(row["price_median"].iloc[0])
+
+    comparison = pd.DataFrame({
+        "Model": MODEL_NAMES,
+        "Estimated Price ($)": [
+            float(predict(m, row)[0]) for m in MODEL_NAMES
+        ],
+        "Selection": [
+            "Selected Model" if m == model_name else "Other Models"
+            for m in MODEL_NAMES
+        ]
+    })
+
+    fig = px.bar(
+        comparison,
+        x="Estimated Price ($)",
+        y="Model",
+        color="Selection",
+        orientation="h",
+        title="Estimated Ticket Prices by Model",
+        template=PLOT_TEMPLATE
+    )
+
+    fig.add_vline(
+        x=actual_price,
+        line_dash="dash",
+        annotation_text=f"Actual: ${actual_price:,.2f}"
+    )
+
+    return fig

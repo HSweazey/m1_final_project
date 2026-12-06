@@ -160,3 +160,131 @@ def update_table(category, number, model_name):
         hover=True,
         responsive=True
     )
+
+# Price difference summary section
+layout.children.extend([
+
+    html.Hr(),
+
+    html.H3("Price Difference Summary"),
+
+    html.P(
+        "Explore overall pricing differences across "
+        "all held-out test concerts."
+    ),
+
+    html.Div(id="ou-summary-cards")
+
+])
+
+# Update price difference summary cards
+@callback(
+    Output("ou-summary-cards", "children"),
+    Input("model-picker", "value")
+)
+def update_summary_cards(model_name):
+
+    df = with_differences(model_name)
+
+    total = len(df)
+
+    overpriced = (df["price_difference"] > 0).sum()
+
+    underpriced = (df["price_difference"] < 0).sum()
+
+    avg_difference = df["price_difference"].abs().mean()
+
+    summaries = [
+        ("Total Concerts", f"{total:,}"),
+        ("Overpriced Concerts", f"{overpriced:,}"),
+        ("Underpriced Concerts", f"{underpriced:,}"),
+        ("Average Absolute Price Difference", f"${avg_difference:,.2f}")
+    ]
+
+    return dbc.Row([
+
+        dbc.Col(
+            dbc.Card(
+                dbc.CardBody([
+                    html.H6(label),
+                    html.H3(value)
+                ])
+            ),
+            md=3
+        )
+
+        for label, value in summaries
+
+    ], className="g-3")
+
+# Top concert price differences section
+layout.children.extend([
+
+    html.Hr(),
+
+    html.H3("Top Concert Price Differences"),
+
+    html.P(
+        "Visualize the concerts with the largest "
+        "price differences based on the selected category."
+    ),
+
+    dcc.Graph(id="ou-top-concerts"),
+
+    html.Small(
+        "This chart uses the price category and number "
+        "of concerts selected above.",
+        className="text-muted"
+    )
+
+])
+
+# Update top concert price differences
+@callback(
+    Output("ou-top-concerts", "figure"),
+    Input("price-category", "value"),
+    Input("number-shows", "value"),
+    Input("model-picker", "value")
+)
+def update_top_concerts(category, number, model_name):
+
+    df = with_differences(model_name)
+
+    if category == "Overpriced":
+        result = df[df["price_difference"] > 0].sort_values(
+            "percent_difference", ascending=False
+        )
+    else:
+        result = df[df["price_difference"] < 0].sort_values(
+            "percent_difference", ascending=True
+        )
+
+    result = result.head(number).copy()
+
+    result["Concert"] = (
+        result["name"] + " | " + result["city"]
+    )
+
+    fig = px.bar(
+        result,
+        x="percent_difference",
+        y="Concert",
+        orientation="h",
+        hover_data=[
+            "venue",
+            "actual_price",
+            "predicted_price",
+            "price_difference"
+        ],
+        title=f"Top {category} Concerts ({model_name})",
+        template=PLOT_TEMPLATE
+    )
+
+    fig.update_layout(
+        xaxis_title="Price Difference (%)",
+        yaxis_title="Concert",
+        height=max(400, len(result) * 30 + 100),
+        yaxis=dict(autorange="reversed")
+    )
+
+    return fig

@@ -4,8 +4,10 @@ from pages import fair_price
 from pages import over_underpriced
 from pages import model_performance
 from pages import home
+from pages import explore
 from pages import feature_selection
 from pages import when_to_buy
+from pages import clustering
 from pages import explore
 from pages import simulation
 from dash import Dash, html, dcc, callback, Input, Output
@@ -13,7 +15,12 @@ import dash_bootstrap_components as dbc
 from price_models import MODEL_NAMES, DEFAULT_MODEL, MODEL_NOTES, SCORES
 
 #Initialize the application
-app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+app = Dash(
+    __name__,
+    external_stylesheets=[dbc.themes.MORPH],
+    suppress_callback_exceptions=True
+)
+
 server = app.server
 
 #Dashboard layout
@@ -62,11 +69,12 @@ app.layout = dbc.Container([
         dbc.Tab(feature_selection.layout, label="Feature Selection", tab_id="feature-selection"),
         dbc.Tab(model_performance.layout, label="Model Performance", tab_id="model-performance"),
         dbc.Tab(fair_price.layout, label="Fair Price Estimator", tab_id="fair-price"),
-        dbc.Tab(when_to_buy.layout, label="When to Buy", tab_id="when-to-buy"),
         dbc.Tab(over_underpriced.layout, label="Over/Underpriced Shows", tab_id="over-underpriced"),
+        dbc.Tab(clustering.layout, label="Concert Clustering", tab_id="clustering"),
     ], id="tabs", active_tab="home", className="app-tabs"),
 
 ], fluid=True, className="app-shell")
+
 
 @callback(Output("model-picker-note", "children"), Input("model-picker", "value"))
 def describe_model(name):

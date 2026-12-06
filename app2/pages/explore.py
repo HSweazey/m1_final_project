@@ -1,4 +1,4 @@
-# Import libraries
+#Import libraries
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
@@ -65,6 +65,28 @@ def stat_card(title, value):
 def empty_msg(text):
     return html.P(text, className="text-muted mt-3")
 
+# Median ticket price by genre
+genre_data = (
+    df[df["genre"] != "unknown"]
+    .groupby("genre")["price_median"]
+    .agg(["median", "size"])
+    .reset_index()
+    .sort_values("median")
+)
+
+genre_price_fig = style(px.bar(
+    genre_data,
+    x="median",
+    y="genre",
+    orientation="h",
+    title="Median Ticket Price by Genre",
+    labels={
+        "median": "Median Price ($)",
+        "genre": "Genre",
+        "size": "Number of Shows"
+    },
+    hover_data=["size"]
+))
 
 # Genre view
 def genre_view(genre):
@@ -114,6 +136,26 @@ def artist_view(artist_key):
     genre = sub["genre"].iloc[0]
     genre_median = df.loc[df["genre"] == genre, "price_median"].median()
 
+# Comparing artist and genre (median prices)
+    comparison = pd.DataFrame({
+        "Category": ["Selected Artist", f"Genre: {genre}"],
+        "Median Price": [
+            sub["price_median"].median(),
+            genre_median
+        ]
+    })
+
+    comparison_fig = style(px.bar(
+        comparison,
+        x="Median Price",
+        y="Category",
+        orientation="h",
+        color="Category",
+        title="Artist vs. Genre Median Ticket Price",
+        labels={"Median Price": "Median Price ($)"}
+    ))
+
+    comparison_fig.update_layout(showlegend=False)
     rows = [
         html.Tr([
             html.Td(r.start_local.strftime("%b %d, %Y")),
@@ -135,6 +177,9 @@ def artist_view(artist_key):
             f"Genre: {genre}. Typical {genre} show median: ${genre_median:,.0f}.",
             className="text-muted"
         ),
+
+        dcc.Graph(figure=comparison_fig),
+
         dbc.Table([
             html.Thead(html.Tr([html.Th(h) for h in
                                 ["Date", "Venue", "City", "Median price", "Listings"]])),
@@ -153,6 +198,25 @@ layout = dbc.Container([
     html.H2("Explore Data", className="mt-4"),
     html.P("Look at the resale market by genre or by artist."),
     html.Hr(),
+
+# Genre comparison between genres dropdown
+html.H4("Compare Genres"),
+
+dcc.Dropdown(
+    id="ex-compare-genres",
+    options=[
+        {"label": g, "value": g}
+        for g in genre_options
+    ],
+    multi=True,
+    placeholder="All genres",
+    style={"color": "black"}
+),
+
+# Genre price comparison between genres graph
+dcc.Graph(id="ex-genre-comparison", figure=genre_price_fig),
+dcc.Graph(id="ex-genre-boxplot"),
+html.Hr(),
 
     dbc.Row([
 
@@ -192,3 +256,60 @@ def update_genre(genre):
 @callback(Output("ex-artist-out", "children"), Input("ex-artist", "value"))
 def update_artist(artist_key):
     return artist_view(artist_key)
+
+#genre comparison graph/chart
+@callback(
+    Output("ex-genre-comparison", "figure"),
+    Input("ex-compare-genres", "value")
+)
+def update_genre_comparison(selected_genres):
+
+    filtered = genre_data.copy()
+
+    if selected_genres:
+        filtered = filtered[
+            filtered["genre"].isin(selected_genres)
+        ]
+
+    fig = style(px.bar(
+        filtered,
+        x="median",
+        y="genre",
+        orientation="h",
+        title="Median Ticket Price by Genre",
+        labels={
+            "median": "Median Price ($)",
+            "genre": "Genre",
+            "size": "Number of Shows"
+        },
+        hover_data=["size"]
+    ))
+
+    return fig
+
+# Ticket price distribution by genre
+@callback(
+    Output("ex-genre-boxplot", "figure"),
+    Input("ex-compare-genres", "value")
+)
+def update_genre_boxplot(selected_genres):
+
+    filtered = df[df["genre"].isin(genre_options)].copy()
+
+    if selected_genres:
+        filtered = filtered[
+            filtered["genre"].isin(selected_genres)
+        ]
+
+    fig = style(px.box(
+        filtered,
+        x="genre",
+        y="price_median",
+        title="Ticket Price Distribution by Genre",
+        labels={
+            "genre": "Music Genre",
+            "price_median": "Ticket Price ($)"
+        }
+    ))
+
+    return fig
