@@ -20,7 +20,7 @@ a show's median resale price, and what drives it?
 | 06   | `1_data_cleaning_merging/06_cleaning_procedure.ipynb`     | shared Google Sheet (shows / artists / venues tabs)        | `data/shows_clean.csv`, `artists_clean.csv`, `venues_clean.csv` |
 | 07   | `1_data_cleaning_merging/07_joined_table.ipynb`           | `data/*_clean.csv`                                         | `data/joined_table.csv`                                 |
 | 08   | `1_data_cleaning_merging/08_run_eda.py`                   | any CSV / SQLite file                                      | `reports/eda/*.html` (side tool, optional)              |
-| 09   | `1_data_cleaning_merging/09_feature_selection-2.ipynb`    | `data/joined_table.csv`                                    | `data/model_table_all.csv`, `data/model_table_selected.csv` |
+| 09   | `1_data_cleaning_merging/09_feature_selection.ipynb`      | `data/joined_table.csv`                                    | `data/model_table_all.csv`, `data/model_table_selected.csv` |
 | 10   | `2_model_creation/10_enet_full.ipynb`                     | `data/model_table_all.csv`                                 |                                                         |
 | 10   | `2_model_creation/10_enet_selected.ipynb`                 | `data/model_table_selected.csv`                            |                                                         |
 | 11   | `2_model_creation/11_linear.ipynb`                        | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
@@ -55,7 +55,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
   - shows with fewer than 3 listings
   - artists under 1,000 Last.fm listeners, and artists under 10,000 listeners with no Last.fm tags (usually a wrong Last.fm match)
 - `08_run_eda.py`: writes an automatic HTML EDA report for any CSV or SQLite file (a side tool, not a pipeline step). Reports go in `reports/eda/`.
-- `09_feature_selection-2.ipynb`: builds the model features, looks at how they relate to each other and to price, makes the train/test split, and picks the features to keep:
+- `09_feature_selection.ipynb`: builds the model features, looks at how they relate to each other and to price, makes the train/test split, and picks the features to keep:
   - **Features:** 18 candidates known on the snapshot day, e.g. `log_listeners`, `log_plays_per_listener`, `log_venue_listings`, `log_listings_vs_venue`, `sg_venue_score`, `genre` (Last.fm tags collapsed into 11 groups), `time_of_day`, `weekday`, `region`, `is_vegas`. Columns computed over days after the snapshot (e.g. `max_listings`, `n_priced_days`) are left out to avoid leakage.
   - **Selection:** VIF, forward and backward selection, RFECV and lasso each "vote" for features; the top `N_FEATURES` by votes (ties broken by R² alone) become `FINAL_FEATURES`. Also checks interaction terms (nested F-tests) and outliers / high-leverage points.
   - **Saves** `model_table_all.csv` (all candidates) and `model_table_selected.csv` (only `FINAL_FEATURES`), both with the `split` and `fold` columns.
@@ -171,10 +171,13 @@ python app2/app.py        # then open http://127.0.0.1:8051
 Tabs: Home, Explore Data, Simulation, Feature Selection, Model Performance, Fair Price
 Estimator, When to Buy, Over/Underpriced Shows, and PCA & Clustering (not built yet).
 
-The app reads small committed files in `app2/app_data/` and the saved OLS model in `app2/models/`.
-When `data/joined_table.csv`, `data/model_table_all.csv` or `data/price_history.parquet` change,
-rebuild the app's copies with `python app2/build_app_data.py` and commit `app2/app_data/`.
-`scikit-learn` is pinned in `app2/requirements.txt` to the version that saved
-`ols_model.joblib`; if you retrain and save the model with a newer version, update the pin.
-
-`app2/data/` holds older copies of pipeline notebooks and reports; the app doesn't use them.
+The app reads small committed files in `app2/app_data/`. A **Price model** picker at the top
+(KNN regression by default, the best model; also Linear (OLS), Lasso, Ridge and Elastic net) drives
+the Simulation, Fair Price Estimator and Over/Underpriced tabs. `app2/price_models.py` fits the five
+models at start-up on `app2/app_data/model_table_selected.csv` (a copy of 09's file) with the same
+settings, split and folds as notebooks 10-12, and the Model Performance tab shows the scores it computes.
+Run `python app2/price_models.py` to print them. Nothing is saved with joblib, so there's no
+scikit-learn version pin. The old OLS model files are kept in `archive/app/models_ols_v1/`.
+When `data/joined_table.csv`, `data/model_table_all.csv`, `data/model_table_selected.csv` or
+`data/price_history.parquet` change, rebuild the app's copies with `python app2/build_app_data.py`
+and commit `app2/app_data/`.

@@ -1,18 +1,14 @@
-
 #Import libraries
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 import pandas as pd
 import numpy as np
-import joblib
-from pathlib import Path
 
-#Load model and data
-MODEL_DIR = Path(__file__).resolve().parents[1] / "models"
+from price_models import test, MODEL_NAMES, DEFAULT_MODEL, predict
 
-model = joblib.load(MODEL_DIR / "ols_model.joblib")
-features = joblib.load(MODEL_DIR / "ols_features.joblib")
-df = pd.read_csv(MODEL_DIR / "ols_predictions.csv")
+#Shows the models never saw: the test set (artists not in the training data)
+shows = test.copy().sort_values(["name", "start_local"]).reset_index(drop=True)
+shows["listings"] = np.exp(shows["log_listings_vs_venue"] + shows["log_venue_listings"]).round().astype(int)
 
 #Page layout
 layout = dbc.Container([
@@ -20,8 +16,9 @@ layout = dbc.Container([
     html.H2("Fair Price Estimator", className="mt-4"),
 
     html.P(
-        "Estimate concert ticket resale prices using "
-        "our trained linear regression model."
+        "Estimate a show's typical resale price with the model picked at the "
+        "top of the page. The shows here are from the test set: their artists "
+        "were never seen by the models, so this is a fair check."
     ),
 
     html.Hr(),
@@ -32,27 +29,14 @@ layout = dbc.Container([
         id="fair-concert",
         options=[
             {
-                "label": f"{row['name']} — {row['city']}, {row['state']}",
+                "label": f"{row['name']} — {row['venue']}, {row['city']}, {row['state']} ({str(row['start_local'])[:10]})",
                 "value": i
             }
-            for i, row in df.iterrows()
+            for i, row in shows.iterrows()
         ],
         value=0,
         clearable=False,
         style={"color": "black"}
-    ),
-
-    html.Br(),
-
-    html.Label("Days Until Concert"),
-
-    dcc.Slider(
-        id="fair-days",
-        min=int(df["days_to_show"].min()),
-        max=int(df["days_to_show"].max()),
-        step=1,
-        value=int(df.iloc[0]["days_to_show"]),
-        tooltip={"always_visible": True}
     ),
 
     html.Br(),
@@ -63,9 +47,15 @@ layout = dbc.Container([
         id="fair-listings",
         type="number",
         min=1,
-        value=int(df.iloc[0]["listings"])
+        value=int(shows.loc[0, "listings"])
+    ),
+    html.Small(
+        "Changing the listings changes how this show's supply compares with "
+        "the venue's usual (log_listings_vs_venue).",
+        className="text-muted"
     ),
 
+    html.Br(),
     html.Br(),
 
     html.Div(id="fair-price-output"),
@@ -73,75 +63,62 @@ layout = dbc.Container([
     html.Hr(),
 
     html.Small(
-        "Predictions are based on the OLS model. "
-        "Estimated prices are not guaranteed market values."
+        "Predictions are typical (median-like) prices, since every model "
+        "predicts log price. Estimated prices are not guaranteed market values."
     )
 
 ], fluid=True)
 
 
-#Update inputs when concert changes
+#Update listings when concert changes
 @callback(
-    Output("fair-days", "value"),
     Output("fair-listings", "value"),
     Input("fair-concert", "value")
 )
 def update_inputs(concert):
-
-    row = df.loc[concert]
-
-    return int(row["days_to_show"]), int(row["listings"])
+    return int(shows.loc[concert, "listings"])
 
 
 #Generate predicted price
 @callback(
     Output("fair-price-output", "children"),
     Input("fair-concert", "value"),
-    Input("fair-days", "value"),
-    Input("fair-listings", "value")
+    Input("fair-listings", "value"),
+    Input("model-picker", "value")
 )
-def predict_price(concert, days, listings):
+def predict_price(concert, listings, model_name):
 
-    if concert is None or days is None or listings is None or listings < 1:
+    if concert is None or listings is None or listings < 1:
         return dbc.Alert("Please enter valid values.", color="warning")
 
-    row = df.loc[[concert], features].copy()
+    row = shows.loc[[concert]].copy()
+    row["log_listings_vs_venue"] = np.log(listings) - row["log_venue_listings"]
 
-    #Match categorical data types used during model training
-    row["is_weekend"] = row["is_weekend"].astype(str)
-    row["on_tour"] = row["on_tour"].astype(str)
+    predicted_price = float(predict(model_name, row)[0])
+    actual_price = float(row["price_median"].iloc[0])
 
-    row["days_to_show"] = days
+    # Every model on the same show, for comparison
+    others = pd.DataFrame({
+        "Model": MODEL_NAMES,
+        "Estimated Price ($)": [round(float(predict(m, row)[0]), 2) for m in MODEL_NAMES],
+    })
+    others["Model"] = [f"{m} (selected)" if m == model_name else m for m in MODEL_NAMES]
 
-    #Preserve the notebook's existing log transformation
-    original_listings = df.loc[concert, "listings"]
-    original_log = df.loc[concert, "log_listings"]
+    return html.Div([
+        dbc.Row([
 
-    if listings != original_listings:
-        if np.isclose(original_log, np.log1p(original_listings)):
-            row["log_listings"] = np.log1p(listings)
-        elif original_listings > 0 and np.isclose(original_log, np.log(original_listings)):
-            row["log_listings"] = np.log(listings)
-        else:
-            return dbc.Alert(
-                "Unable to verify the listings transformation.",
-                color="warning"
-            )
+            dbc.Col(dbc.Card(dbc.CardBody([
+                html.H5(f"Estimated Ticket Price ({model_name})"),
+                html.H2(f"${predicted_price:,.2f}")
+            ])), md=6),
 
-    predicted_price = float(np.exp(model.predict(row)[0]))
+            dbc.Col(dbc.Card(dbc.CardBody([
+                html.H5("Actual Median Resale Price"),
+                html.H2(f"${actual_price:,.2f}")
+            ])), md=6)
 
-    actual_price = df.loc[concert, "actual_price"]
+        ], className="mb-3"),
 
-    return dbc.Row([
-
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H5("Estimated Ticket Price"),
-            html.H2(f"${predicted_price:,.2f}")
-        ])), md=6),
-
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H5("Historical Actual Price"),
-            html.H2(f"${actual_price:,.2f}")
-        ])), md=6)
-
+        html.H5("All models on this show"),
+        dbc.Table.from_dataframe(others, striped=True, bordered=True, hover=True),
     ])
