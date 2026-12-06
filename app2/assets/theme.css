@@ -86,3 +86,15 @@ code{color:var(--code);background:var(--codebg);padding:.05rem .3rem;border-radi
 .source-card{border-top:6px solid var(--sc)!important}
 .caveat{border-left:6px solid var(--c5)!important}
 .app-tabs .nav-link.active{border:1.5px solid #1d2b33!important}
+
+/* Generic section colors for pages other than Home (section(title, "sec-N", ...)) */
+.hp-sec-1{--sec:var(--c1)}.hp-sec-2{--sec:var(--c2)}.hp-sec-3{--sec:var(--c3)}.hp-sec-4{--sec:var(--c4)}.hp-sec-5{--sec:var(--c5)}
+.input-label{font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:.3rem}
+.sub-label{font-weight:700;color:var(--head);margin-bottom:.5rem}
+.sim-price{font-weight:700;color:var(--head)}
+.form-control{background:#fff!important;border:1.5px solid #1d2b33!important;border-radius:8px!important;box-shadow:none!important;color:var(--text)!important}
+.chart-block{background:#fff;border:1.5px solid #1d2b33;border-radius:10px;padding:.6rem .9rem .4rem;margin-bottom:1rem}
+.chart-note{font-size:.85rem;color:var(--muted);margin:.2rem 0 .4rem;padding-left:1.1rem}
+.chart-note li{margin-bottom:.15rem}
+.scroll-table{max-height:760px;overflow-y:auto;border:1.5px solid #1d2b33;border-radius:10px;padding:0 .5rem;background:#fff}
+.scroll-table thead th{position:sticky;top:0;background:#fff}

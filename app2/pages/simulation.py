@@ -3,8 +3,11 @@ import numpy as np
 import pandas as pd
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
+import plotly.express as px
 
-from price_models import data as shows, predict, TEST_LOG_RMSE, DEFAULT_MODEL, FEATURES
+from price_models import data as shows, test, predict, TEST_LOG_RMSE, DEFAULT_MODEL, FEATURES, MODEL_NAMES
+from theme import PLOT_TEMPLATE, INK
+from pages.home import section, stat_card
 
 # One row per artist and one per venue, from the final model table (09).
 # Each of these values is fixed for an artist/venue, so nothing here is estimated.
@@ -95,7 +98,7 @@ def result_card(title, price, venue, comparison, model_name):
     low, high = price / np.exp(rmse), price * np.exp(rmse)
     return dbc.Card(dbc.CardBody([
         html.Small(title, className="text-muted"),
-        html.H2(f"${price:,.0f}"),
+        html.H2(f"${price:,.0f}", className="sim-price"),
         html.P(
             f"Typical range: ${low:,.0f} to ${high:,.0f}",
             className="mb-1"
@@ -106,78 +109,151 @@ def result_card(title, price, venue, comparison, model_name):
             f"{venue['venue_listings']:,.0f}",
             className="text-muted d-block"
         ),
-    ]))
+    ]), className="mt-3")
+
+
+# Fair price estimator (was its own tab): test-set shows, so the models never saw these artists
+fair_shows = test.copy().sort_values(["name", "start_local"]).reset_index(drop=True)
+fair_shows["listings"] = np.exp(fair_shows["log_listings_vs_venue"] + fair_shows["log_venue_listings"]).round().astype(int)
+
+fair_options = [
+    {"label": f"{row['name']} — {row['venue']}, {row['city']}, {row['state']} ({str(row['start_local'])[:10]})",
+     "value": i}
+    for i, row in fair_shows.iterrows()
+]
+
+
+def fair_row(concert, listings):
+    """The chosen test show, with its listings replaced by the input value."""
+    row = fair_shows.loc[[concert]].copy()
+    row["log_listings_vs_venue"] = np.log(listings) - row["log_venue_listings"]
+    return row
 
 
 # Page layout
 layout = dbc.Container([
 
-    html.H2("Price Simulation", className="mt-4"),
-    html.P(
-        "Pick a venue and start time, then compare an artist's predicted price "
-        "with a typical show in a genre. The model is the one picked at the "
-        "top of the page."
-    ),
-
+    # Headline tiles (the first one follows the model picker)
     dbc.Row([
-        dbc.Col([
-            html.Label("Venue"),
-            dcc.Dropdown(
-                id="sim-venue", options=venue_options,
-                value=venue_options[0]["value"], clearable=False,
-                style={"color": "black"}
-            ),
-        ], md=8),
-        dbc.Col([
-            html.Label("Start time"),
-            dcc.Dropdown(
-                id="sim-hour",
-                options=[{"label": hour_label(h), "value": h} for h in range(11, 24)],
-                value=20, clearable=False, style={"color": "black"}
-            ),
-        ], md=4),
-    ], className="mb-2"),
-    html.Small(
-        "Day of week, month and days until the show aren't in the final 10 "
-        "features (09 found they add almost nothing), so they aren't inputs. "
-        "The show is assumed to have the venue's usual number of listings.",
-        className="text-muted"
-    ),
+        stat_card("Model in use", html.Span(id="sim-model-name"), "picked at the top of the page", n=5),
+        stat_card("Typical error", html.Span(id="sim-model-error"), "factor, on test shows", n=2),
+        stat_card("Artists to pick from", f"{len(artists):,}", "every artist in the data", n=3),
+        stat_card("Venues to pick from", f"{len(venues):,}", "every venue in the data", n=1),
+    ], className="g-3 mt-1"),
 
-    html.Hr(),
+    # Shared inputs for the two simulations
+    dbc.Row(dbc.Col(section("Show Setup", "sec-1", [
+        html.P(
+            "Pick a venue and start time, then compare an artist's predicted price "
+            "with a typical show in a genre at that venue."
+        ),
+        dbc.Row([
+            dbc.Col([
+                html.Label("Venue", className="input-label"),
+                dcc.Dropdown(
+                    id="sim-venue", options=venue_options,
+                    value=venue_options[0]["value"], clearable=False,
+                    style={"color": "black"}
+                ),
+            ], md=8),
+            dbc.Col([
+                html.Label("Start time", className="input-label"),
+                dcc.Dropdown(
+                    id="sim-hour",
+                    options=[{"label": hour_label(h), "value": h} for h in range(11, 24)],
+                    value=20, clearable=False, style={"color": "black"}
+                ),
+            ], md=4),
+        ], className="g-3 mb-2"),
+        html.Small(
+            "Day of week, month and days until the show aren't in the final 10 "
+            "features (09 found they add almost nothing), so they aren't inputs. "
+            "The show is assumed to have the venue's usual number of listings.",
+            className="text-muted"
+        ),
+    ])), className="g-3 mt-1"),
 
+    # Specific artist next to a typical artist in a genre
     dbc.Row([
-
-        dbc.Col([
-            html.H4("Artist"),
+        dbc.Col(section("Specific Artist", "sec-2", [
+            html.Label("Artist", className="input-label"),
             dcc.Dropdown(
                 id="sim-artist", options=artist_options,
                 value=artist_options[0]["value"], clearable=False,
                 placeholder="Search for an artist", style={"color": "black"}
             ),
-            html.Div(id="sim-artist-out", className="mt-3"),
-        ], md=6),
-
-        dbc.Col([
-            html.H4("Genre"),
+            html.Div(id="sim-artist-out"),
+        ]), lg=6),
+        dbc.Col(section("Typical Artist in a Genre", "sec-3", [
+            html.Label("Genre", className="input-label"),
             dcc.Dropdown(
                 id="sim-genre", options=genre_options, value="rock/indie",
                 clearable=False, style={"color": "black"}
             ),
-            html.Label("Artist popularity within the genre", className="mt-3"),
+            html.Label("Artist popularity within the genre", className="input-label mt-3"),
             dcc.Slider(
                 id="sim-pop", min=5, max=95, step=5, value=50,
                 marks={5: "Emerging", 50: "Typical", 95: "Star"}
             ),
-            html.Div(id="sim-genre-out", className="mt-3"),
-        ], md=6),
+            html.Div(id="sim-genre-out"),
+        ]), lg=6),
+    ], className="g-3 mt-1"),
 
-    ]),
+    # Fair price estimator on real test shows
+    dbc.Row(dbc.Col(section("Fair Price Estimator: Check a Real Show", "sec-4", [
+        html.P(
+            "Pick a show from the test set (artists the models never saw) and compare the "
+            "model's estimate with what the show actually sold for. Change the listings to see "
+            "a what-if estimate; the actual price stays historical."
+        ),
+        dbc.Row([
+            dbc.Col([
+                html.Label("Concert", className="input-label"),
+                dcc.Dropdown(id="fair-concert", options=fair_options, value=0,
+                             clearable=False, style={"color": "black"}),
+            ], md=8),
+            dbc.Col([
+                html.Label("Number of ticket listings", className="input-label"),
+                dbc.Input(id="fair-listings", type="number", min=1,
+                          value=int(fair_shows.loc[0, "listings"])),
+            ], md=4),
+        ], className="g-3 mb-1"),
+        html.Small(
+            "Changing the listings changes how this show's supply compares with "
+            "the venue's usual (log_listings_vs_venue).",
+            className="text-muted"
+        ),
+        html.Div(id="fair-price-output", className="mt-3"),
+        dbc.Row([
+            dbc.Col([
+                html.Div("Concert information", className="sub-label"),
+                html.Div(id="fair-concert-info"),
+            ], lg=5),
+            dbc.Col([
+                html.Div("Price predictions across models", className="sub-label"),
+                dcc.Graph(id="fair-model-comparison", config={"displayModeBar": False}),
+                html.Small("The dashed line is the actual median resale price.",
+                           className="text-muted"),
+            ], lg=7),
+        ], className="g-3 mt-1"),
+    ])), className="g-3 mt-1"),
 
-    html.Hr(),
-    html.Small(id="sim-footnote", className="text-muted"),
+    # How to read the numbers
+    dbc.Row(dbc.Col(section("How to Read These Estimates", "sec-5", [
+        dbc.Row([
+            dbc.Col(html.P(id="sim-footnote", className="caveat mb-0"), md=4),
+            dbc.Col(html.P(
+                "Every model predicts log price, so estimates are typical (median-like) "
+                "resale prices, not guaranteed market values.",
+                className="caveat mb-0"), md=4),
+            dbc.Col(html.P(
+                "Simulated shows assume the venue's usual number of listings; the fair price "
+                "check uses each test show's real listings unless you change them.",
+                className="caveat mb-0"), md=4),
+        ], className="g-3"),
+    ])), className="g-3 mt-1"),
 
-], fluid=True)
+], fluid=True, className="hp-page")
 
 
 # Artist side
@@ -233,11 +309,102 @@ def update_genre(model_name, genre, pct, venue, hour):
     return genre_result(model_name, genre, pct, venue, hour)
 
 
-@callback(Output("sim-footnote", "children"), Input("model-picker", "value"))
+@callback(
+    Output("sim-footnote", "children"),
+    Output("sim-model-name", "children"),
+    Output("sim-model-error", "children"),
+    Input("model-picker", "value"),
+)
 def update_footnote(model_name):
     rmse = TEST_LOG_RMSE.get(model_name, TEST_LOG_RMSE[DEFAULT_MODEL])
-    return (
+    note = (
         f"Predictions come from {model_name}. On test shows its typical error is "
-        f"a factor of about {np.exp(rmse):.2f}, which is the typical range shown. "
-        "Treat results as estimates."
+        f"a factor of about {np.exp(rmse):.2f}, which is the typical range shown."
     )
+    return note, model_name, f"×{np.exp(rmse):.2f}"
+
+
+# Fair price estimator callbacks
+
+# Reset the listings to the show's real value when the concert changes
+@callback(Output("fair-listings", "value"), Input("fair-concert", "value"))
+def update_inputs(concert):
+    return int(fair_shows.loc[concert, "listings"])
+
+
+# Estimate, actual price and the difference, as four tiles
+@callback(
+    Output("fair-price-output", "children"),
+    Input("fair-concert", "value"),
+    Input("fair-listings", "value"),
+    Input("model-picker", "value"),
+)
+def fair_price_tiles(concert, listings, model_name):
+    if concert is None or listings is None or listings < 1:
+        return dbc.Alert("Please enter valid values.", color="warning")
+
+    row = fair_row(concert, listings)
+    predicted_price = float(predict(model_name, row)[0])
+    actual_price = float(row["price_median"].iloc[0])
+    difference = actual_price - predicted_price
+    percent_difference = difference / predicted_price * 100
+
+    return dbc.Row([
+        stat_card("Estimated price", f"${predicted_price:,.2f}", model_name, n=2),
+        stat_card("Actual median resale", f"${actual_price:,.2f}", "about 14 days out", n=3),
+        stat_card("Actual minus estimated", f"{'+' if difference >= 0 else '-'}${abs(difference):,.2f}",
+                  "above the estimate" if difference > 0 else "below the estimate", n=1),
+        stat_card("Percentage difference", f"{percent_difference:+.1f}%", "of the estimate", n=4),
+    ], className="g-3")
+
+
+# Concert information table
+@callback(Output("fair-concert-info", "children"), Input("fair-concert", "value"))
+def update_concert_info(concert):
+    if concert is None:
+        return dbc.Alert("Please select a concert.", color="warning")
+
+    row = fair_shows.loc[concert]
+    concert_info = pd.DataFrame({
+        "Concert Details": ["Show", "Artist", "Genre", "Venue", "Location", "Concert Date", "Listings (actual)"],
+        "Information": [
+            row["name"], row["artist_name"], row["genre"], row["venue"],
+            f"{row['city']}, {row['state']}", str(row["start_local"])[:10], f"{row['listings']:,}",
+        ],
+    })
+    return dbc.Table.from_dataframe(concert_info, bordered=False, hover=True, size="sm", responsive=True)
+
+
+# Every model's estimate for the same show
+@callback(
+    Output("fair-model-comparison", "figure"),
+    Input("fair-concert", "value"),
+    Input("fair-listings", "value"),
+    Input("model-picker", "value"),
+    # redraw when the tab is opened: a chart drawn while its tab is hidden loses its axis labels
+    Input("tabs", "active_tab"),
+)
+def update_model_comparison(concert, listings, model_name, _tab):
+    if concert is None or listings is None or listings < 1:
+        return px.bar(title="Please enter valid values", template=PLOT_TEMPLATE)
+
+    row = fair_row(concert, listings)
+    actual_price = float(row["price_median"].iloc[0])
+
+    comparison = pd.DataFrame({
+        "Model": MODEL_NAMES,
+        "Estimated Price ($)": [float(predict(m, row)[0]) for m in MODEL_NAMES],
+        "Selection": ["Selected model" if m == model_name else "Other models" for m in MODEL_NAMES],
+    })
+
+    fig = px.bar(
+        comparison, x="Estimated Price ($)", y="Model", color="Selection", orientation="h",
+        template=PLOT_TEMPLATE, text_auto="$.0f",
+        color_discrete_map={"Selected model": "#18a3bf", "Other models": "#b9c7cc"},
+    )
+    fig.add_vline(x=actual_price, line_dash="dash", line_color=INK,
+                  annotation_text=f"Actual: ${actual_price:,.2f}")
+    fig.update_layout(height=300, margin=dict(l=130, r=20, t=30, b=50),  # fixed margins so labels show even if drawn in a hidden tab
+                      legend=dict(orientation="h", y=1.12, x=0, title=None),
+                      yaxis_title=None)
+    return fig
