@@ -5,7 +5,7 @@ from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 import plotly.express as px
 
-from price_models import data as shows, test, predict, TEST_LOG_RMSE, DEFAULT_MODEL, FEATURES, MODEL_NAMES
+from price_models import data as shows, train, test, predict, NUM_COLS, CAT_COLS, TEST_LOG_RMSE, DEFAULT_MODEL, FEATURES, MODEL_NAMES
 from theme import PLOT_TEMPLATE, INK
 from pages.home import section, stat_card
 
@@ -92,6 +92,78 @@ def predict_price(model_name, artist, venue, hour):
     return float(predict(model_name, pd.DataFrame([row])[FEATURES])[0])
 
 
+def show_row(artist, venue, hour):
+    """The same simulated show as predict_price, as a one-row table."""
+    row = {
+        "sg_venue_score": venue["sg_venue_score"],
+        "log_venue_listings": venue["log_venue_listings"],
+        "log_median_income": venue["log_median_income"],
+        "is_vegas": venue["is_vegas"],
+        "log_sg_upcoming_events": venue["log_sg_upcoming_events"],
+        "log_listings_vs_venue": 0.0,
+        "log_listeners": artist["log_listeners"],
+        "log_plays_per_listener": artist["log_plays_per_listener"],
+        "genre": artist["genre"],
+        "time_of_day": time_of_day(hour),
+    }
+    return pd.DataFrame([row])[FEATURES]
+
+
+# What drives a prediction: swap one feature at a time to the value of a typical
+# training show and see how much the price moves. Works the same way for every model.
+TYPICAL = {c: train[c].median() for c in NUM_COLS}
+TYPICAL.update({c: train[c].mode().iloc[0] for c in CAT_COLS})
+
+FEATURE_NAMES = {
+    "sg_venue_score": "Venue score (SeatGeek)",
+    "log_venue_listings": "Venue size (usual listings)",
+    "log_median_income": "County income",
+    "is_vegas": "Las Vegas",
+    "log_sg_upcoming_events": "Venue's upcoming events",
+    "log_listings_vs_venue": "Listings vs. venue's usual",
+    "log_listeners": "Artist popularity",
+    "log_plays_per_listener": "Fan devotion",
+    "genre": "Genre",
+    "time_of_day": "Start time",
+}
+
+
+def drivers(model_name, row, top=4):
+    """Dollar effect of each feature vs. a typical show, biggest first."""
+    price = float(predict(model_name, row)[0])
+    effects = []
+    for f in FEATURES:
+        swapped = row.copy()
+        swapped[f] = TYPICAL[f]
+        effects.append((FEATURE_NAMES.get(f, f), price - float(predict(model_name, swapped)[0])))
+    effects = sorted(effects, key=lambda e: abs(e[1]), reverse=True)[:top]
+    return pd.DataFrame(effects, columns=["Feature", "Effect"])
+
+
+def drivers_chart(model_name, row):
+    d = drivers(model_name, row).iloc[::-1]
+    fig = px.bar(
+        d, x="Effect", y="Feature", orientation="h", text_auto="+$.0f",
+        color=np.where(d["Effect"] >= 0, "raises price", "lowers price"),
+        color_discrete_map={"raises price": "#1fc6a2", "lowers price": "#f2836b"},
+        template=PLOT_TEMPLATE,
+    )
+    fig.update_layout(height=230, margin=dict(l=170, r=40, t=10, b=60), showlegend=False,
+                      xaxis_title="Change in price vs. a typical show ($)", yaxis_title=None)
+    fig.add_vline(x=0, line_color=INK, line_width=1)
+    fig.update_xaxes(title_standoff=14, automargin=True)
+    return html.Div([
+        html.Div("Top features behind this estimate", className="sub-label mt-3 mb-0"),
+        dcc.Graph(figure=fig, config={"displayModeBar": False}),
+        html.Small(
+            "Each bar is how much the price moves when that one feature is set back to a typical "
+            "show's value (the median show in the training data). Green pushes the price up, "
+            "coral pulls it down.",
+            className="text-muted"
+        ),
+    ])
+
+
 # Output card
 def result_card(title, price, venue, comparison, model_name):
     rmse = TEST_LOG_RMSE.get(model_name, TEST_LOG_RMSE[DEFAULT_MODEL])
@@ -140,6 +212,17 @@ layout = dbc.Container([
         stat_card("Artists to pick from", f"{len(artists):,}", "every artist in the data", n=3),
         stat_card("Venues to pick from", f"{len(venues):,}", "every venue in the data", n=1),
     ], className="g-3 mt-1"),
+
+    # Part 1: simulator
+    html.Div([
+        html.Div("Part 1", className="part-tag"),
+        html.Div([
+            html.H3("Price Simulator", className="part-title"),
+            html.P("Make up a show: pick a venue, a start time and an artist (or a typical artist in a "
+                   "genre), and the model estimates what tickets would resell for. Use this for shows "
+                   "that haven't happened.", className="mb-0"),
+        ]),
+    ], className="part-banner"),
 
     # Shared inputs for the two simulations
     dbc.Row(dbc.Col(section("Show Setup", "sec-1", [
@@ -193,19 +276,34 @@ layout = dbc.Container([
             html.Label("Artist popularity within the genre", className="input-label mt-3"),
             dcc.Slider(
                 id="sim-pop", min=5, max=95, step=5, value=50,
-                marks={5: "Emerging", 50: "Typical", 95: "Star"}
+                marks={5: "Emerging", 25: "Lesser known", 50: "Typical", 75: "Well known", 95: "Star"}
             ),
             html.Div(id="sim-genre-out"),
         ]), lg=6),
     ], className="g-3 mt-1"),
 
-    # Fair price estimator on real test shows
-    dbc.Row(dbc.Col(section("Fair Price Estimator: Check a Real Show", "sec-4", [
-        html.P(
-            "Pick a show from the test set (artists the models never saw) and compare the "
-            "model's estimate with what the show actually sold for. Change the listings to see "
-            "a what-if estimate; the actual price stays historical."
-        ),
+    # Part 2: fair price estimator on real past shows
+    html.Div([
+        html.Div("Part 2", className="part-tag part-tag-2"),
+        html.Div([
+            html.H3("Fair Price Estimator", className="part-title"),
+            html.P("Check the model on concerts that already happened. Nothing here is a forecast: "
+                   "it shows how close the model's guesses are to real prices.", className="mb-0"),
+        ]),
+    ], className="part-banner part-banner-2"),
+
+    dbc.Row(dbc.Col(section("Check the Model on a Past Concert", "sec-4", [
+        dbc.Row([
+            dbc.Col(html.Div([html.Div("1", className="step-num"),
+                              html.Div("Pick a concert from our data. These are real past shows whose artists "
+                                       "the model never saw while it was learning.")], className="step"), md=4),
+            dbc.Col(html.Div([html.Div("2", className="step-num"),
+                              html.Div("The model guesses the price from the show's details alone, "
+                                       "without seeing what it actually sold for.")], className="step"), md=4),
+            dbc.Col(html.Div([html.Div("3", className="step-num"),
+                              html.Div("Compare the guess with the real resale price. Change the listings "
+                                       "to ask \"what if more or fewer tickets were for sale?\"")], className="step"), md=4),
+        ], className="g-3 mb-3"),
         dbc.Row([
             dbc.Col([
                 html.Label("Concert", className="input-label"),
@@ -219,8 +317,8 @@ layout = dbc.Container([
             ], md=4),
         ], className="g-3 mb-1"),
         html.Small(
-            "Changing the listings changes how this show's supply compares with "
-            "the venue's usual (log_listings_vs_venue).",
+            "The listings box starts at the real number for that show. The actual price never "
+            "changes, since it's what really happened.",
             className="text-muted"
         ),
         html.Div(id="fair-price-output", className="mt-3"),
@@ -247,8 +345,8 @@ layout = dbc.Container([
                 "resale prices, not guaranteed market values.",
                 className="caveat mb-0"), md=4),
             dbc.Col(html.P(
-                "Simulated shows assume the venue's usual number of listings; the fair price "
-                "check uses each test show's real listings unless you change them.",
+                "The simulator prices made-up shows. The fair price estimator only replays past "
+                "concerts, to show how far off the model tends to be.",
                 className="caveat mb-0"), md=4),
         ], className="g-3"),
     ])), className="g-3 mt-1"),
@@ -260,12 +358,15 @@ layout = dbc.Container([
 def artist_result(model_name, artist_key, venue_key, hour):
     a, v = artists.loc[artist_key], venues.loc[venue_key]
     price = predict_price(model_name, a, v, hour)
-    return result_card(
-        a["artist_name"], price, v,
-        f"Actual median across this artist's shows in our data: "
-        f"${a['median_price']:,.0f}",
-        model_name
-    )
+    return [
+        result_card(
+            a["artist_name"], price, v,
+            f"Actual median across this artist's shows in our data: "
+            f"${a['median_price']:,.0f}",
+            model_name
+        ),
+        drivers_chart(model_name, show_row(a, v, hour)),
+    ]
 
 
 # Genre side: typical artist, with popularity from the slider
@@ -277,12 +378,42 @@ def genre_result(model_name, genre, pct, venue_key, hour):
     artist["genre"] = genre
     artist["log_listeners"] = np.log(listeners)
     price = predict_price(model_name, artist, v, hour)
-    return result_card(
-        f"Typical {genre} artist ({listeners:,.0f} Last.fm listeners)", price, v,
-        f"Actual median across {genre} shows in our data: "
-        f"${g['median_price']:,.0f}",
-        model_name
-    )
+    return [
+        popularity_guide(genre, pct, listeners),
+        result_card(
+            f"Typical {genre} artist ({listeners:,.0f} Last.fm listeners)", price, v,
+            f"Actual median across {genre} shows in our data: "
+            f"${g['median_price']:,.0f}",
+            model_name
+        ),
+        drivers_chart(model_name, show_row(artist, v, hour)),
+    ]
+
+
+def short_count(n):
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:,.0f}k"
+
+
+def popularity_guide(genre, pct, listeners):
+    """What the slider means for this genre: listener counts at a few points, plus a real artist near the pick."""
+    in_genre = known[known["genre"] == genre].dropna(subset=["listeners"])
+    marks = [(5, "Emerging"), (25, "Lesser known"), (50, "Typical"), (75, "Well known"), (95, "Star")]
+    steps = [
+        html.Div([html.Div(short_count(np.percentile(in_genre["listeners"], p)), className="funnel-value"),
+                  html.Div(f"{name} ({p}th)", className="funnel-text")],
+                 className="funnel-step" + (" funnel-step-on" if p == pct else ""))
+        for p, name in marks
+    ]
+    nearest = in_genre.iloc[(in_genre["listeners"] - listeners).abs().argsort()[:1]]
+    return html.Div([
+        html.Div(f"Last.fm listeners for {genre} artists in our data", className="funnel-label"),
+        html.Div(steps, className="pop-guide"),
+        html.Small(
+            f"Your pick: the {pct}th percentile, about {listeners:,.0f} listeners "
+            f"(similar to {nearest['artist_name'].iloc[0]}).",
+            className="text-muted d-block mt-1"
+        ),
+    ], className="mt-3")
 
 
 @callback(
