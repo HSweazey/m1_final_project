@@ -5,40 +5,38 @@ import plotly.express as px
 from dash import html, dcc
 import dash_bootstrap_components as dbc
 
-# Recommended features from notebook 08
+# Recommended features from notebook 09
 features = pd.DataFrame({
 
     "Feature": [
         "sg_venue_score",
         "log_venue_listings",
-        "log_listings_vs_venue",
         "log_listeners",
-        "log_plays_per_listener",
         "genre",
-        "is_vegas",
-        "log_median_income",
-        "weekday",
         "time_of_day",
-        "sg_unmatched"
+        "log_median_income",
+        "is_vegas",
+        "log_listings_vs_venue",
+        "log_plays_per_listener",
+        "log_sg_upcoming_events"
     ],
 
     "Description": [
-        "Venue popularity",
-        "Typical venue listings",
-        "Show listings relative to venue",
+        "Venue popularity (SeatGeek score)",
+        "Typical venue listings (venue size)",
         "Artist popularity",
-        "Fan engagement",
         "Music genre",
-        "Las Vegas location",
-        "Local household income",
-        "Day of the week",
         "Show start time",
-        "Unmatched SeatGeek venue"
+        "Local household income",
+        "Las Vegas location",
+        "Show listings relative to venue",
+        "Fan engagement",
+        "Venue's upcoming events"
     ]
 
 })
 
-# Cross-validation results from notebook 08
+# Cross-validation results from notebook 09
 results = pd.DataFrame({
 
     "Model": [
@@ -49,10 +47,10 @@ results = pd.DataFrame({
     ],
 
     "RMSE": [
-        0.614,
-        0.547,
-        0.542,
-        0.541
+        0.573,
+        0.502,
+        0.498,
+        0.497
     ]
 
 })
@@ -92,17 +90,17 @@ layout = dbc.Container([
 
         dbc.Col(dbc.Card(dbc.CardBody([
             html.H6("Recommended Features"),
-            html.H2("11")
+            html.H2("10")
         ])), md=3),
 
         dbc.Col(dbc.Card(dbc.CardBody([
             html.H6("CV RMSE (Log Price)"),
-            html.H2("0.542")
+            html.H2("0.498")
         ])), md=3),
 
         dbc.Col(dbc.Card(dbc.CardBody([
             html.H6("CV R-Squared"),
-            html.H2("0.22")
+            html.H2("0.24")
         ])), md=3)
 
     ], className="mb-4"),
@@ -144,7 +142,9 @@ layout = dbc.Container([
         dbc.AccordionItem(
             "Lasso uses an L1 penalty to shrink coefficients "
             "and identify important predictors. At the selected "
-            "alpha of 0.0002, it retained 38 of 40 encoded columns.",
+            "alpha of 0.0002, it retained 39 of 40 encoded columns, "
+            "so we used how long each feature survived along the "
+            "lasso path instead.",
             title="Lasso Feature Selection"
         )
 
@@ -170,24 +170,25 @@ layout = dbc.Container([
 
     html.Ul([
         html.Li(
-            "Venue popularity was the strongest individual predictor."
+            "Venue popularity was the strongest individual predictor "
+            "(it explains 17% of the variation in log price on its own)."
         ),
         html.Li(
             "Artist popularity and fan engagement were important "
             "pricing predictors."
         ),
         html.Li(
-            "The recommended feature set performed similarly "
-            "to the full candidate feature set."
+            "The recommended feature set performed almost the same "
+            "as all 18 candidates (CV RMSE 0.498 vs. 0.497)."
         ),
         html.Li(
             "The recommended linear model explained approximately "
-            "22% of the variation in log ticket prices."
+            "24% of the variation in log ticket prices."
         )
     ]),
 
     html.P(
-        "Source: 08_feature_selection(1).ipynb. "
+        "Source: 09_feature_selection.ipynb. "
         "Results are from training-set cross-validation, "
         "not final test-set evaluation.",
         className="text-muted"
@@ -198,9 +199,9 @@ layout = dbc.Container([
 # Regularized regression feature selection results
 regularized_features = pd.DataFrame({
     "Model": ["Ridge", "Lasso", "Elastic Net"],
-    "Features Kept": [493, 466, 489],
-    "Features Removed": [0, 27, 4],
-    "Percentage Kept": [100.0, 94.5, 99.2]
+    "Features Kept": [45, 35, 36],
+    "Features Removed": [0, 10, 9],
+    "Percentage Kept": [100.0, 77.8, 80.0]
 })
 
 # Graph: Compare features retained by each model
@@ -235,17 +236,17 @@ layout.children.extend([
 
         dbc.Col(dbc.Card(dbc.CardBody([
             html.H6("Total Encoded Features"),
-            html.H2("493")
+            html.H2("45")
         ])), md=4),
 
         dbc.Col(dbc.Card(dbc.CardBody([
             html.H6("Retained by All Models"),
-            html.H2("463")
+            html.H2("35")
         ])), md=4),
 
         dbc.Col(dbc.Card(dbc.CardBody([
             html.H6("Features Removed by Lasso"),
-            html.H2("27")
+            html.H2("10")
         ])), md=4)
 
     ], className="mb-4"),
@@ -266,20 +267,25 @@ layout.children.extend([
 
     html.Ul([
         html.Li(
-            "Ridge retained all 493 encoded features."
+            "Ridge retained all 45 encoded features."
         ),
         html.Li(
-            "Lasso removed 27 encoded features."
+            "Lasso removed 10 encoded features."
         ),
         html.Li(
-            "Elastic Net removed 4 encoded features."
+            "Elastic Net (l1_ratio 0.75) removed 9 encoded features."
         ),
         html.Li(
-            "All three models retained 463 common encoded features."
+            "All the models retained the same 35 encoded features."
         ),
         html.Li(
-            "Music tags and state had high total coefficient "
-            "magnitudes across their encoded categories."
+            "All the models had almost the same CV RMSE "
+            "(0.4963 to 0.4965), so the penalty type barely mattered."
+        ),
+        html.Li(
+            "Genre had the largest coefficients: Latin and "
+            "classical/soundtrack shows priced highest and "
+            "metal/punk lowest."
         )
     ]),
 
@@ -290,10 +296,10 @@ layout.children.extend([
     ),
 
     html.P(
-        "Source: 10_enet.ipynb. These results use daily ticket "
-        "prices and a different feature set from the previous "
-        "feature selection analysis. The original notebook "
-        "also reported a convergence warning.",
+        "Source: 10A_enet_full.ipynb (all 18 candidate features, "
+        "45 encoded columns). The app's lasso, ridge and elastic net "
+        "price models use the settings from 10B_enet_selected.ipynb "
+        "(the 10 recommended features).",
         className="text-muted"
     )
 

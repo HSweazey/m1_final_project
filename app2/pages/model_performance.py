@@ -127,7 +127,7 @@ layout = dbc.Container([
     ]),
 
     html.Small(
-        "Sources: 10_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
+        "Sources: 10B_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
         f"Features: {', '.join(FEATURES)}."
     ),
 

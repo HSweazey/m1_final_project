@@ -8,9 +8,9 @@ scikit-learn version differs).
 
     Model            Notebook            Settings
     Linear (OLS)     11_linear           one-hot (drop first), standardized
-    Lasso            10_enet_selected    alpha 0.001
-    Ridge            10_enet_selected    alpha 0.003
-    Elastic net      10_enet_selected    l1_ratio 0.75, alpha 0.001
+    Lasso            10B_enet_selected    alpha 0.001
+    Ridge            10B_enet_selected    alpha 0.003
+    Elastic net      10B_enet_selected    l1_ratio 0.75, alpha 0.001
     KNN regression   12_knn              Gower distance, w_cat 0.1, k 25
 
 Data: app_data/model_table_selected.csv, a copy of data/model_table_selected.csv
@@ -45,9 +45,9 @@ MODEL_NAMES = ["KNN regression", "Linear (OLS)", "Lasso", "Ridge", "Elastic net"
 MODEL_NOTES = {
     "KNN regression": "Averages the 25 most similar training shows (Gower distance, 12_knn)",
     "Linear (OLS)": "One straight-line effect per feature (11_linear)",
-    "Lasso": "Linear, with a penalty that can drop features (alpha 0.001, 10_enet_selected)",
-    "Ridge": "Linear, with a penalty that shrinks every coefficient (alpha 0.003, 10_enet_selected)",
-    "Elastic net": "Mix of lasso and ridge (l1_ratio 0.75, alpha 0.001, 10_enet_selected)",
+    "Lasso": "Linear, with a penalty that can drop features (alpha 0.001, 10B_enet_selected)",
+    "Ridge": "Linear, with a penalty that shrinks every coefficient (alpha 0.003, 10B_enet_selected)",
+    "Elastic net": "Mix of lasso and ridge (l1_ratio 0.75, alpha 0.001, 10B_enet_selected)",
 }
 
 # ---------------------------------------------------------------------------

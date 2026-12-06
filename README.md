@@ -21,8 +21,8 @@ a show's median resale price, and what drives it?
 | 07   | `1_data_cleaning_merging/07_joined_table.ipynb`           | `data/*_clean.csv`                                         | `data/joined_table.csv`                                 |
 | 08   | `1_data_cleaning_merging/08_run_eda.py`                   | any CSV / SQLite file                                      | `reports/eda/*.html` (side tool, optional)              |
 | 09   | `1_data_cleaning_merging/09_feature_selection.ipynb`      | `data/joined_table.csv`                                    | `data/model_table_all.csv`, `data/model_table_selected.csv` |
-| 10   | `2_model_creation/10_enet_full.ipynb`                     | `data/model_table_all.csv`                                 |                                                         |
-| 10   | `2_model_creation/10_enet_selected.ipynb`                 | `data/model_table_selected.csv`                            |                                                         |
+| 10A  | `2_model_creation/10A_enet_full.ipynb`                     | `data/model_table_all.csv`                                 |                                                         |
+| 10B  | `2_model_creation/10B_enet_selected.ipynb`                 | `data/model_table_selected.csv`                            |                                                         |
 | 11   | `2_model_creation/11_linear.ipynb`                        | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
 | 12   | `2_model_creation/12_knn.ipynb`                           | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
 | 13   | `2_model_creation/13_knn_genre.ipynb`                     | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
@@ -62,7 +62,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 **`2_model_creation/`**
 
-- `10_enet_full.ipynb` / `10_enet_selected.ipynb`: ridge, lasso and elastic net (several `l1_ratio` values) on all candidates / the selected features, with `alpha` chosen by CV. Shows which coefficients get shrunk to 0.
+- `10A_enet_full.ipynb` / `10B_enet_selected.ipynb`: ridge, lasso and elastic net (several `l1_ratio` values) on all candidates / the selected features, with `alpha` chosen by CV. Shows which coefficients get shrunk to 0.
 - `11_linear.ipynb`: OLS on log price for three feature sets (all candidates, the 09 selection, and the features the elastic net kept), with coefficients read as % effects on price, VIF checks and residual plots.
 - `12_knn.ipynb`: KNN regression. Compares standardized KNN with KNN on Gower distance, and tunes `k` and a single weight for the categorical/binary features.
 - `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
