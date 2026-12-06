@@ -100,10 +100,11 @@ layout = dbc.Container([
                          f"Not very well: the best model explains about {BEST_R2:.0%} of the variance in log price. "
                          "Linear, penalized and KNN models all land close together, so the limit is the features.",
                          "Model Performance"),
-                question("Does the price change as the show gets closer?",
-                         "Mostly not. Across shows the median stays about flat from 80 days out to the day of "
-                         "the show, which is why each show gets one price, 14 days out.",
-                         "When to Buy"),
+                question("Do shows fall into natural types?",
+                         "K-means finds two types: big venues with popular artists "
+                         "(median $141) and smaller venues with less popular artists ($95). KNN classification "
+                         "gets a show's genre right 29% of the time vs. 19% by chance.",
+                         "Concert Clustering"),
             ], className="mb-0"),
         ]), lg=6),
     ], className="g-3 mt-1"),

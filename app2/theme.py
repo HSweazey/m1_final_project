@@ -18,3 +18,8 @@ PLOT_TEMPLATE = go.layout.Template(layout=dict(
     hoverlabel=dict(font=dict(family="DM Sans, sans-serif")),
     colorscale=dict(sequential=[[0, "#e4f4f8"], [0.5, "#18a3bf"], [1, "#2e5b6f"]]),
 ))
+
+# Make it the default, so every chart (including plotly express color choices) uses the theme colors
+import plotly.io as pio
+pio.templates["pricing_the_pit"] = PLOT_TEMPLATE
+pio.templates.default = "pricing_the_pit"

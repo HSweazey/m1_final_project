@@ -1,6 +1,5 @@
 
 #Import libraries
-from pages import fair_price
 from pages import over_underpriced
 from pages import model_performance
 from pages import home
@@ -17,7 +16,7 @@ from price_models import MODEL_NAMES, DEFAULT_MODEL, MODEL_NOTES, SCORES
 #Initialize the application
 app = Dash(
     __name__,
-    external_stylesheets=[dbc.themes.MORPH],
+    external_stylesheets=[dbc.themes.BOOTSTRAP],
     suppress_callback_exceptions=True
 )
 
@@ -40,7 +39,7 @@ app.layout = dbc.Container([
                 ),
             ], lg=6),
 
-            # Model picker: used by Simulation, Fair Price Estimator and Over/Underpriced
+            # Model picker: used by Simulation and Over/Underpriced
             dbc.Col([
                 html.Label("Price model", className="picker-label"),
                 dcc.Dropdown(
@@ -64,11 +63,10 @@ app.layout = dbc.Container([
     # (without it, some browsers, e.g. the VS Code preview, show nothing until a tab is clicked)
     dbc.Tabs([
         dbc.Tab(home.layout, label="Home", tab_id="home"),
-        dbc.Tab(explore.layout, label="Explore Data", tab_id="explore"),
         dbc.Tab(simulation.layout, label="Simulation", tab_id="simulation"),
+        dbc.Tab(explore.layout, label="Explore Data", tab_id="explore"),
         dbc.Tab(feature_selection.layout, label="Feature Selection", tab_id="feature-selection"),
         dbc.Tab(model_performance.layout, label="Model Performance", tab_id="model-performance"),
-        dbc.Tab(fair_price.layout, label="Fair Price Estimator", tab_id="fair-price"),
         dbc.Tab(over_underpriced.layout, label="Over/Underpriced Shows", tab_id="over-underpriced"),
         dbc.Tab(clustering.layout, label="Concert Clustering", tab_id="clustering"),
     ], id="tabs", active_tab="home", className="app-tabs"),
@@ -76,10 +74,24 @@ app.layout = dbc.Container([
 ], fluid=True, className="app-shell")
 
 
+# Charts drawn while their tab is hidden lose their axis labels (Plotly can't measure them).
+# Firing a window resize when a tab opens makes Plotly redraw them at full size.
+app.clientside_callback(
+    """
+    function(tab) {
+        setTimeout(function() { window.dispatchEvent(new Event('resize')); }, 60);
+        return window.dash_clientside.no_update;
+    }
+    """,
+    Output("tabs", "className"),
+    Input("tabs", "active_tab"),
+)
+
+
 @callback(Output("model-picker-note", "children"), Input("model-picker", "value"))
 def describe_model(name):
     r2 = SCORES.set_index("Model").loc[name, "Test R²"]
-    return f"{MODEL_NOTES[name]}. Test R² {r2:.3f}. Used on the Simulation, Fair Price and Over/Underpriced tabs."
+    return f"{MODEL_NOTES[name]}. Test R² {r2:.3f}. Used on the Simulation and Over/Underpriced tabs."
 
 
 #Run the application
