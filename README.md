@@ -169,11 +169,6 @@ CENSUS_API_KEY=
 The dashboard in `app2/` runs from a fresh clone; it doesn't need the gitignored `data/` folder.
 
 ```
-pip install -r app2/requirements.txt
-python app2/app.py        # then open http://127.0.0.1:8051
-```
-
-```
 ## Running the App
 
 ### 1. Clone the Repository
