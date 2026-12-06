@@ -29,8 +29,9 @@ app.layout = dbc.Container([
     html.Hr(),
 
     html.P(
-        "Exploring concert ticket prices through predictive models",
-        className="text-center"
+        "Target: log median resale price about 14 days before the show · "
+        "13,373 US shows, Jul–Nov 2026 · artist-grouped 80/20 train/test split",
+        className="text-center text-muted small"
     ),
 
     # Model picker: used by Simulation, Fair Price Estimator and Over/Underpriced
@@ -51,17 +52,18 @@ app.layout = dbc.Container([
         dbc.Col(html.Small(id="model-picker-note", className="text-muted"), md=5),
     ], justify="center", className="mb-3 g-2 align-items-center"),
 
+    # tab_id + active_tab: the first tab's content is shown on load
+    # (without it, some browsers, e.g. the VS Code preview, show nothing until a tab is clicked)
     dbc.Tabs([
-        dbc.Tab(home.layout, label="Home"),
-        dbc.Tab(explore.layout, label="Explore Data"),
-        dbc.Tab(simulation.layout, label="Simulation"),
-        dbc.Tab(feature_selection.layout, label="Feature Selection"),
-        dbc.Tab(model_performance.layout, label="Model Performance"),
-        dbc.Tab(fair_price.layout, label="Fair Price Estimator"),
-        dbc.Tab(when_to_buy.layout, label="When to Buy"),
-        dbc.Tab(over_underpriced.layout, label="Over/Underpriced Shows"),
-        dbc.Tab(label="PCA & Clustering")
-])
+        dbc.Tab(home.layout, label="Home", tab_id="home"),
+        dbc.Tab(explore.layout, label="Explore Data", tab_id="explore"),
+        dbc.Tab(simulation.layout, label="Simulation", tab_id="simulation"),
+        dbc.Tab(feature_selection.layout, label="Feature Selection", tab_id="feature-selection"),
+        dbc.Tab(model_performance.layout, label="Model Performance", tab_id="model-performance"),
+        dbc.Tab(fair_price.layout, label="Fair Price Estimator", tab_id="fair-price"),
+        dbc.Tab(when_to_buy.layout, label="When to Buy", tab_id="when-to-buy"),
+        dbc.Tab(over_underpriced.layout, label="Over/Underpriced Shows", tab_id="over-underpriced"),
+    ], id="tabs", active_tab="home"),
 
 ], fluid=True)
 

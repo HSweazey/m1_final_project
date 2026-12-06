@@ -170,7 +170,7 @@ python app2/app.py        # then open http://127.0.0.1:8051
 ```
 
 Tabs: Home, Explore Data, Simulation, Feature Selection, Model Performance, Fair Price
-Estimator, When to Buy, Over/Underpriced Shows, and PCA & Clustering (not built yet).
+Estimator, When to Buy and Over/Underpriced Shows.
 
 The app reads small committed files in `app2/app_data/`. A **Price model** picker at the top
 (KNN regression by default, the best model; also Linear (OLS), Lasso, Ridge and Elastic net) drives

@@ -2,95 +2,149 @@
 from dash import html
 import dash_bootstrap_components as dbc
 
+from price_models import data, train, test, SCORES, DEFAULT_MODEL
+
+# Headline numbers, computed from the app's copy of 09's model table so they follow the data
+N_SHOWS = len(data)
+N_ARTISTS = data["artist_key"].nunique()
+N_TRAIN, N_TEST = len(train), len(test)
+_scores = SCORES.set_index("Model")
+BEST_RMSE = _scores.loc[DEFAULT_MODEL, "Test RMSE (log)"]
+BEST_R2 = _scores.loc[DEFAULT_MODEL, "Test R²"]
+BASE_RMSE = _scores.loc["Baseline (predict the average)", "Test RMSE (log)"]
+
+
+def stat_card(label, value, note=None):
+    """Small number card, same style as the Feature Selection and Model Performance pages."""
+    body = [html.Small(label, className="text-muted"), html.H3(value, className="mb-0")]
+    if note:
+        body.append(html.Small(note, className="text-muted"))
+    return dbc.Col(dbc.Card(dbc.CardBody(body)), md=True)
+
+
+def source_card(name, what, coverage):
+    return dbc.Col(dbc.Card(dbc.CardBody([
+        html.H5(name),
+        html.P(what, className="mb-1"),
+        html.Small(coverage, className="text-muted"),
+    ]), className="h-100"), md=3)
+
+
+def question(q, answer, tab):
+    return html.Li([
+        html.Span(q, className="fw-bold"),
+        html.Br(),
+        html.Span(answer),
+        html.Small(f"  ({tab})", className="text-muted"),
+    ], className="mb-2")
+
+
+# Models we actually fit: model, notebook, test RMSE (log) or the main result
+methods = [
+    ("Linear regression (OLS)", "11_linear", f"{_scores.loc['Linear (OLS)', 'Test RMSE (log)']:.3f}"),
+    ("Ridge / lasso / elastic net", "10A_enet_full, 10B_enet_selected", f"{_scores.loc['Lasso', 'Test RMSE (log)']:.3f}"),
+    ("KNN regression, Gower distance", "12_knn", f"{_scores.loc['KNN regression', 'Test RMSE (log)']:.3f}"),
+    ("KNN classification (genre)", "13_knn_genre", "29% accuracy vs. 19% baseline"),
+    ("K-means (show types)", "14_kmeans_show_types", "K = 2: big venues / smaller venues"),
+]
+
 #Home page layout
 layout = dbc.Container([
 
-    #Project overview
-    html.H2("Project Overview", className="mt-4"),
+    # Problem setup
+    html.H2("Problem Setup", className="mt-4"),
 
-    html.P(
-        "This project explores the concert ticket resale market "
-        "using statistical analysis and predictive models to "
-        "understand and predict ticket resale prices."
-    ),
+    html.P([
+        "One row is one show. Using only what is known about 14 days before the show "
+        "(artist, venue, date and time, and the number of resale listings), we predict ",
+        html.Code("log_price"),
+        ", the log of the show's median Gametime resale price on that day. "
+        "Errors are RMSE on the log scale: an RMSE of 0.48 means a typical prediction is off "
+        "by a factor of about e^0.48 ≈ 1.6. The test set is split by artist, so test scores are "
+        "for artists the models have never seen."
+    ]),
 
-    html.Hr(),
+    dbc.Row([
+        stat_card("Shows", f"{N_SHOWS:,}", "US, Jul–Nov 2026"),
+        stat_card("Artists", f"{N_ARTISTS:,}"),
+        stat_card("Train / test", f"{N_TRAIN:,} / {N_TEST:,}", "split by artist"),
+        stat_card("Features", "10 of 18", "selected in 09"),
+        stat_card("Best test RMSE (log)", f"{BEST_RMSE:.3f}",
+                  f"KNN, R² {BEST_R2:.2f} · baseline {BASE_RMSE:.3f}"),
+    ], className="mb-4 g-3"),
 
     # Research questions
     html.H3("Research Questions"),
 
     html.Ol([
-        html.Li("What drives the resale price of a concert ticket, how does it change as the show gets closer?"),
-        html.Li("Which artist, venue and timing traits (popularity, genre, venue capacity, city, weekday, days until the show) best predict a show's resale price?")
+        question("What drives a show's resale price?",
+                 "Venue score and size, artist popularity and fan devotion, genre, Las Vegas and county "
+                 "income. Late shows and shows with more listings than the venue's usual are cheaper.",
+                 "Feature Selection"),
+        question("How well can we predict it?",
+                 f"Not very well: the best model explains about {BEST_R2:.0%} of the variance in log price. "
+                 "Linear, penalized and KNN models all land close together, so the limit is the features.",
+                 "Model Performance"),
+        question("Does the price change as the show gets closer?",
+                 "Mostly not. Across shows the median stays about flat from 80 days out to the day of "
+                 "the show, which is why each show gets one price, 14 days out.",
+                 "When to Buy"),
     ]),
-
-    html.Hr(),
 
     # Data sources
-    html.H3("Data Sources"),
+    html.H3("Data Sources", className="mt-4"),
 
     dbc.Row([
+        source_card("Gametime",
+                    "Daily resale price snapshots per show (median and minimum price, listings).",
+                    "1.9M snapshots, 48k shows (via Rebrowser.net)"),
+        source_card("Last.fm",
+                    "Artist listeners, plays per listener and tags (collapsed into 11 genres).",
+                    "Matched 94% of shows"),
+        source_card("SeatGeek",
+                    "Venue location, time zone, venue score and upcoming events.",
+                    "Matched about 79% of the final shows; the rest use training medians"),
+        source_card("US Census",
+                    "County median household income (ACS 5-year) from the venue's coordinates.",
+                    "Every SeatGeek-matched US venue"),
+    ], className="mb-2 g-3"),
 
-        dbc.Col(
-            dbc.Card(dbc.CardBody([
-                html.H4("Gametime"),
-                html.P("Daily ticket prices across shows and venues")
-            ])),
-            md=4
-        ),
-
-        dbc.Col(
-            dbc.Card(dbc.CardBody([
-                html.H4("SeatGeek"),
-                html.P("Venue and event information")
-            ])),
-            md=4
-        ),
-
-        dbc.Col(
-            dbc.Card(dbc.CardBody([
-                html.H4("Last.fm"),
-                html.P("Artist popularity")
-            ])),
-            md=4
-        )
-
-    ], className="mb-4"),
-
-    html.Hr(),
+    html.Small(
+        f"1.9M daily snapshots → 48k shows → 29.6k with a price 14 days out → {N_SHOWS:,} after "
+        "cleaning and filters (US only, 3+ listings, concerts only, price and Last.fm outliers).",
+        className="text-muted"
+    ),
 
     # Modeling methods
-    html.H3("Modeling Methods"),
+    html.H3("Modeling Methods", className="mt-4"),
 
-    dbc.Row([
+    dbc.Table([
+        html.Thead(html.Tr([html.Th("Method"), html.Th("Notebook"),
+                            html.Th("Test RMSE (log) / result", className="text-end")])),
+        html.Tbody([
+            html.Tr([html.Td(m), html.Td(html.Code(nb)), html.Td(r, className="text-end")])
+            for m, nb, r in methods
+        ]),
+    ], bordered=False, hover=True, size="sm", className="mb-1"),
 
-        dbc.Col([
-            html.H5("Supervised Learning"),
-            html.Ul([
-                html.Li("Linear Regression (OLS)"),
-                html.Li("Ridge and Lasso Regression"),
-                html.Li("Elastic Net"),
-                html.Li("KNN Regression"),
-                html.Li("Regression Tree"),
-                html.Li("Random Forest")
-            ])
-        ], md=6),
+    html.Small(
+        f"Baseline (predict the training average): test RMSE {BASE_RMSE:.3f}. "
+        "All models use the same artist-grouped train/test split and 5 CV folds from 09.",
+        className="text-muted"
+    ),
 
-        dbc.Col([
-            html.H5("Unsupervised Learning"),
-            html.Ul([
-                html.Li("Principal Component Analysis (PCA)"),
-                html.Li("K-means Clustering")
-            ])
-        ], md=6)
+    # Caveats
+    html.H3("Caveats", className="mt-4"),
 
-    ]),
-
-    html.Hr(),
-
-    # Footer
     html.P(
-        "University of Virginia | DS6021 Predictive Modeling",
+        "Prices are resale medians from one snapshot about 14 days before each show, not face value or "
+        "final sale prices. Only US shows from four months of data are included, so month effects can't "
+        "be separated from when the data was collected. With these features, R² tops out around 0.25.",
+        className="mb-4"
+    ),
+
+    html.P(
+        "University of Virginia | DS 6021 Predictive Modeling",
         className="text-center text-muted"
     )
 
