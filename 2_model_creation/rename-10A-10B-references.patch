@@ -1,0 +1,67 @@
+diff --git a/README.md b/README.md
+index 3b78a7f..54d24ee 100644
+--- a/README.md
++++ b/README.md
+@@ -21,8 +21,8 @@ a show's median resale price, and what drives it?
+ | 07   | `1_data_cleaning_merging/07_joined_table.ipynb`           | `data/*_clean.csv`                                         | `data/joined_table.csv`                                 |
+ | 08   | `1_data_cleaning_merging/08_run_eda.py`                   | any CSV / SQLite file                                      | `reports/eda/*.html` (side tool, optional)              |
+ | 09   | `1_data_cleaning_merging/09_feature_selection.ipynb`      | `data/joined_table.csv`                                    | `data/model_table_all.csv`, `data/model_table_selected.csv` |
+-| 10   | `2_model_creation/10_enet_full.ipynb`                     | `data/model_table_all.csv`                                 |                                                         |
+-| 10   | `2_model_creation/10_enet_selected.ipynb`                 | `data/model_table_selected.csv`                            |                                                         |
++| 10A  | `2_model_creation/10A_enet_full.ipynb`                     | `data/model_table_all.csv`                                 |                                                         |
++| 10B  | `2_model_creation/10B_enet_selected.ipynb`                 | `data/model_table_selected.csv`                            |                                                         |
+ | 11   | `2_model_creation/11_linear.ipynb`                        | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
+ | 12   | `2_model_creation/12_knn.ipynb`                           | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
+ | 13   | `2_model_creation/13_knn_genre.ipynb`                     | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
+@@ -62,7 +62,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
+ 
+ **`2_model_creation/`**
+ 
+-- `10_enet_full.ipynb` / `10_enet_selected.ipynb`: ridge, lasso and elastic net (several `l1_ratio` values) on all candidates / the selected features, with `alpha` chosen by CV. Shows which coefficients get shrunk to 0.
++- `10A_enet_full.ipynb` / `10B_enet_selected.ipynb`: ridge, lasso and elastic net (several `l1_ratio` values) on all candidates / the selected features, with `alpha` chosen by CV. Shows which coefficients get shrunk to 0.
+ - `11_linear.ipynb`: OLS on log price for three feature sets (all candidates, the 09 selection, and the features the elastic net kept), with coefficients read as % effects on price, VIF checks and residual plots.
+ - `12_knn.ipynb`: KNN regression. Compares standardized KNN with KNN on Gower distance, and tunes `k` and a single weight for the categorical/binary features.
+ - `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
+diff --git a/app2/pages/model_performance.py b/app2/pages/model_performance.py
+index 7a57050..f5d172d 100644
+--- a/app2/pages/model_performance.py
++++ b/app2/pages/model_performance.py
+@@ -127,7 +127,7 @@ layout = dbc.Container([
+     ]),
+ 
+     html.Small(
+-        "Sources: 10_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
++        "Sources: 10B_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
+         f"Features: {', '.join(FEATURES)}."
+     ),
+ 
+diff --git a/app2/price_models.py b/app2/price_models.py
+index c440549..dacd2b0 100644
+--- a/app2/price_models.py
++++ b/app2/price_models.py
+@@ -8,9 +8,9 @@ scikit-learn version differs).
+ 
+     Model            Notebook            Settings
+     Linear (OLS)     11_linear           one-hot (drop first), standardized
+-    Lasso            10_enet_selected    alpha 0.001
+-    Ridge            10_enet_selected    alpha 0.003
+-    Elastic net      10_enet_selected    l1_ratio 0.75, alpha 0.001
++    Lasso            10B_enet_selected    alpha 0.001
++    Ridge            10B_enet_selected    alpha 0.003
++    Elastic net      10B_enet_selected    l1_ratio 0.75, alpha 0.001
+     KNN regression   12_knn              Gower distance, w_cat 0.1, k 25
+ 
+ Data: app_data/model_table_selected.csv, a copy of data/model_table_selected.csv
+@@ -45,9 +45,9 @@ MODEL_NAMES = ["KNN regression", "Linear (OLS)", "Lasso", "Ridge", "Elastic net"
+ MODEL_NOTES = {
+     "KNN regression": "Averages the 25 most similar training shows (Gower distance, 12_knn)",
+     "Linear (OLS)": "One straight-line effect per feature (11_linear)",
+-    "Lasso": "Linear, with a penalty that can drop features (alpha 0.001, 10_enet_selected)",
+-    "Ridge": "Linear, with a penalty that shrinks every coefficient (alpha 0.003, 10_enet_selected)",
+-    "Elastic net": "Mix of lasso and ridge (l1_ratio 0.75, alpha 0.001, 10_enet_selected)",
++    "Lasso": "Linear, with a penalty that can drop features (alpha 0.001, 10B_enet_selected)",
++    "Ridge": "Linear, with a penalty that shrinks every coefficient (alpha 0.003, 10B_enet_selected)",
++    "Elastic net": "Mix of lasso and ridge (l1_ratio 0.75, alpha 0.001, 10B_enet_selected)",
+ }
+ 
+ # ---------------------------------------------------------------------------
