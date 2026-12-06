@@ -37,7 +37,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 ## Notebooks
 
-**`0_data_collection/`**
+**`0_data_collection/`** SHANE, LIOR, FIONA, KIM ADD AI DISCLOSURES TO YOUR FILES
 
 - `01_build_music_db.py`: creates the SQLite database `music.db` from the raw Gametime .csv files.
   - *AI Disclosure: Described the data format and uploaded sections of a notebook from Data Pipelines (Prof. Kropko) to mimic how we used SQLITE to write databases.*
@@ -75,7 +75,9 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
 - `14_kmeans_show_types.ipynb`: K-means on the numeric show traits (price left out) to look for natural "types" of shows, then compares how the types price.
 
-## Modeling setup
+## Modeling setup 
+
+SHANE, LIOR DOUBLE CHECK NUMBERS
 
 - **Target:** `log_price`, the log of the show's median resale price about 14 days before the show. RMSE is on the log scale: an RMSE of 0.5 means a typical prediction is off by a factor of about e^0.5 ≈ 1.65.
 - **Split by artist:** about 20% of shows are held out as a test set, and every show by one artist is in either train or test, never both, so test scores reflect artists the model has never seen. The split is stratified by artist popularity (`StratifiedGroupKFold`).
@@ -105,44 +107,6 @@ Main findings:
 - **Genre can't be read off the other traits** (13): the genre KNN gets 29% of test shows right, against 19% for always guessing the most common genre, which supports keeping `genre` as its own feature.
 - **Show types** (14): shows split best into two fuzzy types, *big venues with popular artists* (median \$141) and *smaller venues with less popular artists* (median \$95), even though price wasn't used to make them. An earlier run isolated a cluster of wrong or nearly empty Last.fm profiles, which led to 07's low-popularity filters.
 
-## The Data
-
-### Gametime
-
-The Gametime dataset is a record of the average ticket prices of any given concert over 30 days of listings. The ticket price information is not public, but you can request access to the data through [Rebrowser.net](https://rebrowser.net/products/datasets/gametime) for academic/research purposes. We filtered their data by music events and pulled around 2 million entries from the summer of 2026.
-
-Each show gets one price: the median listing price on the snapshot day, about 14 days before the show (03).
-
-### Last.fm and MusicBrainz
-
-Artist information (04). [Last.fm](https://www.last.fm/api) gives each artist's listener count (popularity), play count (plays per listener, a measure of fan devotion) and user tags, which 09 collapses into 11 genre groups. [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the artist's type (person or group), country and years active; those last two are mostly missing and aren't used as features.
-
-Last.fm sometimes matches the wrong (often obscure) act, which shows up as a very low listener count or no tags. 07 drops the most suspicious cases, and 14 checks that no cluster of them is left.
-
-### SeatGeek
-
-Venue information (05). The [SeatGeek API](https://platform.seatgeek.com/) gives each venue's location (city, state, latitude/longitude), a venue score (SeatGeek's measure of how popular the venue is), its number of upcoming events and, sometimes, its capacity. Venues SeatGeek can't match are flagged with `sg_unmatched`.
-
-### US Census
-
-Also in 05. The [Census geocoder](https://geocoding.geo.census.gov/) turns each venue's coordinates into a county, and the American Community Survey (5-year) gives that county's median household income.
-
-### API keys
-
-The data-collection notebooks read API keys from a `.env` file in the repo's top folder.
-Create one with these names and your own values. `.env` is git-ignored; never commit it.
-
-```
-TM_API_KEY=
-SG_CLIENT_ID=
-SG_APP_SECRET=
-LASTFM_API_KEY=
-LASTFM_SHARED_SECRET=
-CENSUS_API_KEY=
-```
-
-`TM_API_KEY` is only needed for the archived Ticketmaster notebooks.
-
 ## Folders
 
 - `0_data_collection/`, `1_data_cleaning_merging/`, `2_model_creation/`: the pipeline above.
@@ -168,7 +132,6 @@ CENSUS_API_KEY=
 
 The dashboard in `app2/` runs from a fresh clone; it doesn't need the gitignored `data/` folder.
 
-### Running the App
 
 ### 1. Clone the Repository
 
@@ -254,3 +217,115 @@ scikit-learn version pin. The old OLS model files are kept in `archive/app/model
 When `data/joined_table.csv`, `data/model_table_all.csv`, `data/model_table_selected.csv` or
 `data/price_history.parquet` change, rebuild the app's copies with `python app2/build_app_data.py`
 and commit `app2/app_data/`.
+
+
+## The Data
+FIONA AND SHANE DOUBLE CHECK DATA SUMMARY AND ACCESS
+
+### Gametime
+
+The Gametime dataset is a record of the average ticket prices of any given concert over 30 days of listings. The ticket price information is not public, but you can request access to the data through [Rebrowser.net](https://rebrowser.net/products/datasets/gametime) for academic/research purposes. We filtered their data by music events and pulled around 2 million entries from the summer of 2026.
+
+Each show gets one price: the median listing price on the snapshot day, about 14 days before the show (03).
+
+### Last.fm and MusicBrainz
+
+Artist information (04). [Last.fm](https://www.last.fm/api) gives each artist's listener count (popularity), play count (plays per listener, a measure of fan devotion) and user tags, which 09 collapses into 11 genre groups. [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the artist's type (person or group), country and years active; those last two are mostly missing and aren't used as features.
+
+Last.fm sometimes matches the wrong (often obscure) act, which shows up as a very low listener count or no tags. 07 drops the most suspicious cases, and 14 checks that no cluster of them is left.
+
+### SeatGeek
+
+Venue information (05). The [SeatGeek API](https://platform.seatgeek.com/) gives each venue's location (city, state, latitude/longitude), a venue score (SeatGeek's measure of how popular the venue is), its number of upcoming events and, sometimes, its capacity. Venues SeatGeek can't match are flagged with `sg_unmatched`.
+
+### US Census
+
+Also in 05. The [Census geocoder](https://geocoding.geo.census.gov/) turns each venue's coordinates into a county, and the American Community Survey (5-year) gives that county's median household income.
+
+### API keys
+
+The data-collection notebooks read API keys from a `.env` file in the repo's top folder.
+Create one with these names and your own values. `.env` is git-ignored; never commit it.
+
+```
+TM_API_KEY=
+SG_CLIENT_ID=
+SG_APP_SECRET=
+LASTFM_API_KEY=
+LASTFM_SHARED_SECRET=
+CENSUS_API_KEY=
+```
+
+`TM_API_KEY` is only needed for the archived Ticketmaster notebooks.
+
+### Data cleaning decisions
+
+Cleaning happens in four places:
+
+- `03_build_shows.ipynb` builds one row per show (shows have multiple entries so the median price is taken to represent the show)
+- `06_cleaning_procedure.ipynb` fixes each of the 3 tables by ___ SHANE FILL IN HOW THE SCRIPT CLEANS DATA (SUMMARY)
+- `07_joined_table.ipynb` joins each table and ___ FIONA FILL IN CLEANING/FILTERING/JOINING (SUMMARY)
+- `09_feature_selection.ipynb` handles missing and extreme values and does feature selection. 
+
+The table below shows how many shows each step removes (with the number script in parantheses).
+
+
+| Step                                           | Shows left | Removed |
+| ------------------------------------------------ | -----------: | --------: |
+| Shows in the Gametime database (01)            |     48,048 |         |
+| Minus festival / multi-day passes (03)         |     47,503 |     545 |
+| Minus tribute / party nights (03)              |     45,933 |   1,570 |
+| Minus shows with no price 10-18 days out (03)  |     29,613 |  16,320 |
+| Minus duplicate shows (06)                     |     29,587 |      26 |
+| Minus non-US shows (07)                        |     27,477 |   2,110 |
+| Minus date doesn't match the snapshot (07)     |     27,470 |       7 |
+| Minus non-concerts (07)                        |     26,660 |     810 |
+| Minus fewer than 3 listings (07)               |     16,117 |  10,543 |
+| Minus extreme or placeholder prices (07)       |     15,806 |     311 |
+| Minus no Last.fm popularity (07)               |     14,847 |     959 |
+| Minus very low Last.fm popularity (07)         |     13,508 |   1,339 |
+| Minus under 10,000 listeners with no tags (07) |     13,373 |     135 |
+
+**One row and one price per show (scripts 01, 03, 04, 05)** FIONA SPECIFY WHICH STEPS EACH FILE DID. DELETE/ADD WHATEVER FOR THIS WHOLE SECTION
+
+- `01_build_music_db.py` loads the raw files into SQLite, formats dates and skips exact duplicate rows.
+  - Each show's price is the median listing price from the snapshot closest to 14 days before the show, within a window of 10-18 days. About 74% of shows have a snapshot exactly 14 days out. Shows listed too late or held after our last snapshot (Oct 21) have no price in the window and are dropped.
+  - We use the median price rather than the minimum as the target, and model its log because dollar prices are very right-skewed.
+- Festival passes and tribute / party nights are dropped because they have no single artist to look up. The theme-night pattern is kept narrow so names like "Night Ranger" aren't caught.
+- Show names are cleaned into artist names (e.g. "Kelly Clarkson (Rescheduled from 8/8/2025)" becomes "Kelly Clarkson"), keeping the first-listed act as the headliner. Artist and venue keys are lowercased, with accents, punctuation and a leading "the" removed, so 03 and 04 produce the same keys.
+
+**Fixing the tables (script 06)**
+
+SHANE DO THIS SECTION
+
+- **Venue locations:** SeatGeek didn't match 591 venues (about a quarter of shows), so they had no country, state or time zone. 372 were filled from SeatGeek-matched venues in the same city, but only when all of those venues agreed. The other 222, plus city names shared by several places (Portland OR / ME, Columbia MO / SC), were checked by hand (**with help from AI**) and stored in a dictionary that overrides the same-city guess; it corrected 43 guesses. In the end 75% of shows have a SeatGeek location, 16% a same-city one, 9% a hand-checked one, and 194 shows (13 venues) are still unknown. `location_source` records which.
+- **Time zones:** Gametime gives start times in UTC, and `03_build_shows.ipynb` used a rough UTC − 6 hours. We first confirmed the times really are UTC (Eastern shows peak about 3 hours earlier in UTC than Pacific shows), replaced 9 SeatGeek time zones that didn't fit the venue's state, then converted every show to its venue's local time and rebuilt weekday, weekend, month and hour. This changed the hour for most shows and the weekday for 266. 170 shows with no time zone keep the rough estimate.
+- **Duplicate venues and artists:** venue keys that matched the same SeatGeek venue (4) and artist keys that matched the same Last.fm artist (35, for example "A.J. Croce" and "AJ Croce") were merged into the key with the most shows. This keeps one artist from landing in both train and test under two names.
+- **Duplicate shows:** the same artist, venue and start time under two event IDs (26 shows) keeps only the copy with the most listings. Early and late shows on the same night are kept as separate shows.
+- **Low-confidence Last.fm matches:** 31 artists where Last.fm returned a fairly different name. Most were the right artist under an alias or another alphabet, so we kept them (`FIX_BAD_MATCHES = False`).
+- **Venue capacity is not used:** SeatGeek has it for only about 19% of shows. `venue_listings` (the venue's median listings on the snapshot day) stands in for venue size.
+- No shows are filtered in 06 except true duplicates, so all filters live in one place in 07.
+
+**Filters (07)**
+
+FIONA CHECK THIS SECTION
+
+07 first checks that the join adds no rows and no duplicates, then filters based on:
+
+- **US shows only**, by venue country from SeatGeek or the hand-checked list. Venues whose country is still unknown are dropped too (`KEEP_UNKNOWN_COUNTRY = False`). Most dropped shows are in Canada (1,319) and the UK (316).
+- **Date doesn't match the snapshot:** the show date minus the snapshot date doesn't equal `days_to_show`, which usually means the show was rescheduled.
+- **Not a concert:** magic acts, circus, plays, musicals and party nights by name (e.g. Tape Face, Cirque du Soleil, Emo Nite), and any artist Last.fm tags as comedy or stand-up.
+- **Fewer than 3 listings:** with one or two listings a single seller sets the price, so it says little about what the show is worth. This is by far the largest filter.
+- **Extreme prices:** above Q3 + 1.5 × IQR on log price, and reseller placeholder prices (a median above \$1,000 that is more than 10 times the cheapest ticket).
+- **No Last.fm popularity:** impossible to impute since it is entirely dependent on the artist.
+- **Very low popularity:** below Q1 − 1.5 × IQR on log listeners (about 1,460 listeners). These are usually Last.fm matching an obscure act with the same name or these artists are not well enough known to help the model (creates noise).
+- **Under 10,000 listeners and no Last.fm tags:** missing tags usually mean a wrong LastFM data match or missing data, so we drop them.
+
+**Missing values and leakage (09)**
+
+SHANE CHECK THIS SECTION
+
+- `artist_country`, `year_formed` and `years_active` are 86-88% missing and aren't used.
+- SeatGeek venue score, upcoming events and county income are missing for about 21% of shows (unmatched venues). They're filled with the **training** median so nothing leaks from the test set, and `sg_unmatched` flags those venues.
+- Columns computed over the whole time Gametime tracked a show (`max_listings`, `n_priced_days`, `median_max_listings`) include days after the snapshot, so they're left out to avoid leakage.
+- We flags 89 outliers, 754 high-leverage and 588 influential shows, but keep them all. Dropping shows just because the model fits them badly wouldn't make sense.
