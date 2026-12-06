@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.express as px
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
+from theme import PLOT_TEMPLATE
 
 # Load one row per show (prices, artist popularity, venue supply and genre).
 # app_data/ is committed to the repo; rebuild it with app2/build_app_data.py.
@@ -45,9 +46,9 @@ artist_options = [
 # Small helpers
 def style(fig):
     fig.update_layout(
-        template="plotly_dark",
+        template=PLOT_TEMPLATE,
         paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="#ffffff",
         margin=dict(l=10, r=10, t=40, b=10),
         height=300
     )
@@ -138,7 +139,7 @@ def artist_view(artist_key):
             html.Thead(html.Tr([html.Th(h) for h in
                                 ["Date", "Venue", "City", "Median price", "Listings"]])),
             html.Tbody(rows)
-        ], bordered=False, hover=True, size="sm", color="dark"),
+        ], bordered=False, hover=True, size="sm"),
         html.Small(
             f"Showing {min(len(sub), 25)} of {len(sub)} shows.",
             className="text-muted"

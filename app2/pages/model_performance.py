@@ -1,6 +1,7 @@
 #Import libraries
 from dash import html, dcc
 import dash_bootstrap_components as dbc
+from theme import PLOT_TEMPLATE
 import plotly.express as px
 
 from price_models import SCORES, DEFAULT_MODEL, MODEL_NOTES, train, test, FEATURES
@@ -24,7 +25,7 @@ rmse_fig = px.bar(
     y=["CV RMSE (log)", "Test RMSE (log)"],
     barmode="group",
     title="RMSE on log price (lower is better)",
-    template="plotly_dark"
+    template=PLOT_TEMPLATE
 )
 rmse_fig.add_hline(
     y=scores["Test RMSE (log)"].iloc[0],
@@ -40,7 +41,7 @@ r2_fig = px.bar(
     y="Test R²",
     color="Model",
     title="Test R² (higher is better)",
-    template="plotly_dark"
+    template=PLOT_TEMPLATE
 )
 r2_fig.update_layout(showlegend=False)
 

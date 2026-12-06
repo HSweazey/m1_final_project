@@ -13,44 +13,45 @@ import dash_bootstrap_components as dbc
 from price_models import MODEL_NAMES, DEFAULT_MODEL, MODEL_NOTES, SCORES
 
 #Initialize the application
-app = Dash(__name__, external_stylesheets=[dbc.themes.DARKLY])
+app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
 server = app.server
 
 #Dashboard layout
 app.layout = dbc.Container([
 
-    html.H1("Ticket Market Insights", className="text-center mt-4"),
+    # Header: title on the left, model picker on the right
+    html.Div([
+        dbc.Row([
+            dbc.Col([
+                html.H1("Pricing the Pit", className="app-title mb-1"),
+                html.P("Modeling what drives concert resale prices across 13,373 US shows",
+                       className="app-subtitle mb-1"),
+                html.Small(
+                    "Target: log median resale price about 14 days before the show · "
+                    "Jul–Nov 2026 · artist-grouped 80/20 train/test split",
+                    className="app-meta"
+                ),
+            ], lg=6),
 
-    html.H4(
-        "Concert Ticket Resale Analytics",
-        className="text-center text-muted"
-    ),
-
-    html.Hr(),
-
-    html.P(
-        "Target: log median resale price about 14 days before the show · "
-        "13,373 US shows, Jul–Nov 2026 · artist-grouped 80/20 train/test split",
-        className="text-center text-muted small"
-    ),
-
-    # Model picker: used by Simulation, Fair Price Estimator and Over/Underpriced
-    dbc.Row([
-        dbc.Col(html.Label("Price model", className="fw-bold mt-1"), width="auto"),
-        dbc.Col(dcc.Dropdown(
-            id="model-picker",
-            options=[
-                {"label": f"{name} (best, default)" if name == DEFAULT_MODEL else name,
-                 "value": name}
-                for name in MODEL_NAMES
-            ],
-            value=DEFAULT_MODEL,
-            clearable=False,
-            persistence=True,
-            style={"color": "black"},
-        ), md=4),
-        dbc.Col(html.Small(id="model-picker-note", className="text-muted"), md=5),
-    ], justify="center", className="mb-3 g-2 align-items-center"),
+            # Model picker: used by Simulation, Fair Price Estimator and Over/Underpriced
+            dbc.Col([
+                html.Label("Price model", className="picker-label"),
+                dcc.Dropdown(
+                    id="model-picker",
+                    options=[
+                        {"label": f"{name} (best, default)" if name == DEFAULT_MODEL else name,
+                         "value": name}
+                        for name in MODEL_NAMES
+                    ],
+                    value=DEFAULT_MODEL,
+                    clearable=False,
+                    persistence=True,
+                    style={"color": "black"},
+                ),
+                html.Small(id="model-picker-note", className="picker-note"),
+            ], lg=6),
+        ], className="g-3 align-items-center"),
+    ], className="app-header"),
 
     # tab_id + active_tab: the first tab's content is shown on load
     # (without it, some browsers, e.g. the VS Code preview, show nothing until a tab is clicked)
@@ -63,9 +64,9 @@ app.layout = dbc.Container([
         dbc.Tab(fair_price.layout, label="Fair Price Estimator", tab_id="fair-price"),
         dbc.Tab(when_to_buy.layout, label="When to Buy", tab_id="when-to-buy"),
         dbc.Tab(over_underpriced.layout, label="Over/Underpriced Shows", tab_id="over-underpriced"),
-    ], id="tabs", active_tab="home"),
+    ], id="tabs", active_tab="home", className="app-tabs"),
 
-], fluid=True)
+], fluid=True, className="app-shell")
 
 @callback(Output("model-picker-note", "children"), Input("model-picker", "value"))
 def describe_model(name):

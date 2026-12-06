@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.express as px
 from dash import html, dcc
 import dash_bootstrap_components as dbc
+from theme import PLOT_TEMPLATE
 
 # Recommended features from notebook 09
 features = pd.DataFrame({
@@ -63,7 +64,7 @@ fig = px.bar(
     color="Model",
     text="RMSE",
     title="Cross-Validation RMSE Comparison",
-    template="plotly_dark"
+    template=PLOT_TEMPLATE
 )
 
 fig.update_traces(textposition="outside")
@@ -211,7 +212,7 @@ reg_feature_fig = px.bar(
     y=["Features Kept", "Features Removed"],
     barmode="stack",
     title="Feature Retention by Regularized Model",
-    template="plotly_dark"
+    template=PLOT_TEMPLATE
 )
 
 reg_feature_fig.update_layout(

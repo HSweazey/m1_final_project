@@ -1,6 +1,7 @@
 #Import libraries
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
+from theme import PLOT_TEMPLATE, INK
 import plotly.express as px
 
 from price_models import TEST_PREDICTIONS
@@ -100,7 +101,7 @@ def update_scatter(model_name):
         hover_name="name",
         hover_data=["venue", "city", "state", "percent_difference"],
         title=f"Actual vs. Predicted Ticket Prices ({model_name}, test shows)",
-        template="plotly_dark",
+        template=PLOT_TEMPLATE,
         opacity=0.5,
         log_x=True,
         log_y=True
@@ -108,7 +109,7 @@ def update_scatter(model_name):
     low = min(df["actual_price"].min(), df["predicted_price"].min())
     high = max(df["actual_price"].max(), df["predicted_price"].max())
     fig.add_shape(type="line", x0=low, y0=low, x1=high, y1=high,
-                  line=dict(color="white", dash="dash"))
+                  line=dict(color=INK, dash="dash"))
     fig.update_layout(xaxis_title="Predicted Price ($, log scale)",
                       yaxis_title="Actual Price ($, log scale)")
     return fig
