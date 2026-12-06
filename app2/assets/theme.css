@@ -107,3 +107,5 @@ code{color:var(--code);background:var(--codebg);padding:.05rem .3rem;border-radi
 .step-num{flex:0 0 1.8rem;height:1.8rem;border-radius:50%;background:#f6c35b;border:1.5px solid #1d2b33;display:flex;align-items:center;justify-content:center;font-weight:700}
 .pop-guide{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
 .funnel-step-on{background:#e4f4f8;border-color:#18a3bf!important;box-shadow:inset 0 0 0 1.5px #18a3bf}
+.step-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.9rem;height:1.9rem;padding:0 .45rem;border-radius:999px;background:var(--sec);color:#fff;border:1.5px solid #1d2b33;font-size:.85rem;font-weight:700}
+.hp-section-title:has(.step-badge)::before{display:none}

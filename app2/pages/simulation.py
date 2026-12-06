@@ -218,17 +218,17 @@ layout = dbc.Container([
         html.Div("Part 1", className="part-tag"),
         html.Div([
             html.H3("Price Simulator", className="part-title"),
-            html.P("Make up a show: pick a venue, a start time and an artist (or a typical artist in a "
-                   "genre), and the model estimates what tickets would resell for. Use this for shows "
-                   "that haven't happened.", className="mb-0"),
+            html.P("Make up a show that hasn't happened and the model estimates what tickets would resell for. "
+                   "Step 1 sets where and when the show is. Then use Step 2a to price a specific artist, "
+                   "Step 2b to price a typical artist in a genre, or both side by side. Both use the venue "
+                   "and time from Step 1, so changing Step 1 updates both prices.", className="mb-0"),
         ]),
     ], className="part-banner"),
 
     # Shared inputs for the two simulations
-    dbc.Row(dbc.Col(section("Show Setup", "sec-1", [
+    dbc.Row(dbc.Col(section([html.Span("1", className="step-badge"), "Pick the Venue and Start Time"], "sec-1", [
         html.P(
-            "Pick a venue and start time, then compare an artist's predicted price "
-            "with a typical show in a genre at that venue."
+            "This is where and when the made-up show happens. It feeds both Step 2a and Step 2b below."
         ),
         dbc.Row([
             dbc.Col([
@@ -248,6 +248,17 @@ layout = dbc.Container([
                 ),
             ], md=4),
         ], className="g-3 mb-2"),
+        dbc.Row([
+            dbc.Col(html.P([html.B("Venue matters a lot. "),
+                            "Five of the 10 features come from the venue (SeatGeek score, size, county income, "
+                            "Las Vegas and upcoming events). For a typical rock/indie artist, the same show "
+                            "ranges from about $80 to $150 across venues with the KNN model."],
+                           className="caveat mb-0"), md=6),
+            dbc.Col(html.P([html.B("Start time matters a little, and only for some models. "),
+                            "The linear models price late shows (9pm or later) about 15% lower. KNN barely "
+                            "uses start time, so its price usually doesn't change when you move the time."],
+                           className="caveat mb-0"), md=6),
+        ], className="g-3 mb-2"),
         html.Small(
             "Day of week, month and days until the show aren't in the final 10 "
             "features (09 found they add almost nothing), so they aren't inputs. "
@@ -258,7 +269,9 @@ layout = dbc.Container([
 
     # Specific artist next to a typical artist in a genre
     dbc.Row([
-        dbc.Col(section("Specific Artist", "sec-2", [
+        dbc.Col(section([html.Span("2a", className="step-badge"), "Price a Specific Artist"], "sec-2", [
+            html.P("Pick any artist in our data to see what they'd sell for at the Step 1 venue and time.",
+                   className="small text-muted"),
             html.Label("Artist", className="input-label"),
             dcc.Dropdown(
                 id="sim-artist", options=artist_options,
@@ -267,7 +280,9 @@ layout = dbc.Container([
             ),
             html.Div(id="sim-artist-out"),
         ]), lg=6),
-        dbc.Col(section("Typical Artist in a Genre", "sec-3", [
+        dbc.Col(section([html.Span("2b", className="step-badge"), "Or Price a Typical Artist in a Genre"], "sec-3", [
+            html.P("No specific artist in mind? Pick a genre and how popular the artist is, and see a "
+                   "typical price at the Step 1 venue and time.", className="small text-muted"),
             html.Label("Genre", className="input-label"),
             dcc.Dropdown(
                 id="sim-genre", options=genre_options, value="rock/indie",
