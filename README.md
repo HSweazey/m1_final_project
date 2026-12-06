@@ -168,8 +168,7 @@ CENSUS_API_KEY=
 
 The dashboard in `app2/` runs from a fresh clone; it doesn't need the gitignored `data/` folder.
 
-```
-## Running the App
+### Running the App
 
 ### 1. Clone the Repository
 
