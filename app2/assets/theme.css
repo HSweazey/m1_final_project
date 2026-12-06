@@ -109,3 +109,10 @@ code{color:var(--code);background:var(--codebg);padding:.05rem .3rem;border-radi
 .funnel-step-on{background:#e4f4f8;border-color:#18a3bf!important;box-shadow:inset 0 0 0 1.5px #18a3bf}
 .step-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.9rem;height:1.9rem;padding:0 .45rem;border-radius:999px;background:var(--sec);color:#fff;border:1.5px solid #1d2b33;font-size:.85rem;font-weight:700}
 .hp-section-title:has(.step-badge)::before{display:none}
+.step-desc{min-height:2.6rem}
+.pop-guide .funnel-value{font-size:1.1rem;word-break:break-word}
+/* Simulator 2a/2b: stretch the artist profile so both result cards and charts line up */
+.hp-sec-2:has(#sim-artist-out),.hp-sec-3:has(#sim-genre-out){display:flex;flex-direction:column}
+#sim-artist-out,#sim-genre-out{flex:1;display:flex;flex-direction:column}
+#sim-artist-out .sim-context{flex:1}
+.funnel-value-sm{font-size:.9rem!important;line-height:1.2;padding:.15rem 0}
