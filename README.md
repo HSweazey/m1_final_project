@@ -3,71 +3,127 @@
 Predicting resale concert ticket prices from Gametime price snapshots joined with
 artist (Last.fm / MusicBrainz) and venue (SeatGeek / Census) information.
 
+**Question:** using only what is known about two weeks before a show (the artist, the
+venue, the date and time, and how many tickets are listed), how well can we predict
+a show's median resale price, and what drives it?
+
 ## Pipeline (run in this order)
 
 
-| Step | File                                                  | Reads                                                           | Writes                  |
-| ------ | ------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------- |
-| 01   | `0_data_collection/01_build_music_db.py`              | `data/gametime/*.csv`                                           | `data/music.db`         |
-| 02   | `0_data_collection/02_music_exploration.ipynb`        | `data/music.db`                                                 | (EDA only)              |
-| 03   | `0_data_collection/03_build_shows.ipynb`              | `data/music.db`                                                 | `data/shows.csv`        |
-| 04   | `0_data_collection/04_build_artists_table.ipynb`      | `data/music.db`, API cache                                      | `data/artists.csv`      |
-| 05   | `0_data_collection/05_build_venues.ipynb`             | `data/shows.csv`, `data/manual/`                                | `data/venues.csv`       |
-| 06   | `1_data_cleaning_merging/06_cleaning_procedure.ipynb` | shared Google Sheet (shows / artists / venues tabs)             | `data/*_clean.csv`      |
-| 07   | `1_data_cleaning_merging/07_joined_table.ipynb`       | `data/*_clean.csv`                                              | `data/joined_table.csv` |
-| 08   | `1_data_cleaning_merging/08_feature_selection.ipynb`  | `data/joined_table.csv`                                         | `data/model_table.csv`  |
-| 09   | `2_model_creation/09_linear.ipynb`                    | `data/joined_table.csv`                                         |                         |
-| 10   | `2_model_creation/10_enet.ipynb`                      | `data/joined_table.csv`, `data/price_history.parquet` (missing) |                         |
+| Step | File                                                      | Reads                                                      | Writes                                                  |
+| ------ | ----------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
+| 01   | `0_data_collection/01_build_music_db.py`                  | `data/gametime/*.csv`                                      | `data/music.db`                                         |
+| 02   | `0_data_collection/02_music_exploration.ipynb`            | `data/music.db`                                            | (EDA only)                                              |
+| 03   | `0_data_collection/03_build_shows.ipynb`                  | `data/music.db`                                            | `data/shows.csv`                                        |
+| 04   | `0_data_collection/04_build_artists_table.ipynb`          | `data/music.db`, Last.fm + MusicBrainz APIs (cached)       | `data/artists.csv`                                      |
+| 05   | `0_data_collection/05_build_venues.ipynb`                 | `data/shows.csv`, SeatGeek + Census APIs (cached), `data/manual/` | `data/venues.csv`                                |
+| 06   | `1_data_cleaning_merging/06_cleaning_procedure.ipynb`     | shared Google Sheet (shows / artists / venues tabs)        | `data/shows_clean.csv`, `artists_clean.csv`, `venues_clean.csv` |
+| 07   | `1_data_cleaning_merging/07_joined_table.ipynb`           | `data/*_clean.csv`                                         | `data/joined_table.csv`                                 |
+| 08   | `1_data_cleaning_merging/08_run_eda.py`                   | any CSV / SQLite file                                      | `reports/eda/*.html` (side tool, optional)              |
+| 09   | `1_data_cleaning_merging/09_feature_selection.ipynb`      | `data/joined_table.csv`                                    | `data/model_table_all.csv`, `data/model_table_selected.csv` |
+| 10A  | `2_model_creation/10A_enet_full.ipynb`                     | `data/model_table_all.csv`                                 |                                                         |
+| 10B  | `2_model_creation/10B_enet_selected.ipynb`                 | `data/model_table_selected.csv`                            |                                                         |
+| 11   | `2_model_creation/11_linear.ipynb`                        | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
+| 12   | `2_model_creation/12_knn.ipynb`                           | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
+| 13   | `2_model_creation/13_knn_genre.ipynb`                     | `data/model_table_all.csv`, `data/model_table_selected.csv` |                                                        |
+| 14   | `2_model_creation/14_kmeans_show_types.ipynb`             | `data/model_table_all.csv`                                 |                                                         |
 
 Notebooks use paths relative to their own folder (`../data/...`), so open them
 from the folder they live in.
+
+Every model notebook (10-14) loads the **same train/test split and CV folds** saved by 09,
+so their results can be compared directly. If you change anything in 06, 07 or 09, rerun
+09 and then the model notebooks.
 
 ## Notebooks
 
 **`0_data_collection/`**
 
-- `01_build_music_db.py`: creates a sqlite database from the raw Gametime .csv file `music.db`
+- `01_build_music_db.py`: creates the SQLite database `music.db` from the raw Gametime .csv files.
 - `02_music_exploration.ipynb`: first look at the Gametime price data in `music.db`, to see how prices behave before modeling.
 - `03_build_shows.ipynb`: turns the daily price snapshots into one row per show, with artist, venue, date features and the price about 14 days before the show.
-- `04_build_artists_table.ipynb`: adds artist information (popularity, genre, years active) from Last.fm and MusicBrainz.
-- `05_build_venues.ipynb`: adds venue information (location, capacity, time zone, county income) from SeatGeek and the Census.
+- `04_build_artists_table.ipynb`: adds artist information (popularity, plays per listener, genre tags, years active) from Last.fm and MusicBrainz. Saved API answers in `data/ticketmaster/interim/` are reused, so a rerun only fetches new artists.
+- `05_build_venues.ipynb`: adds venue information (location, SeatGeek venue score, upcoming events, capacity, time zone, county income) from SeatGeek and the Census. Saved API answers are in `data/gametime/interim/`; it also writes `data/manual/venue_capacity_manual.csv` so missing capacities can be filled by hand (capacity ended up not being used as a feature).
 
 **`1_data_cleaning_merging/`**
 
-- `06_cleaning_procedure.ipynb`: cleans the shows, artists and venues tables one at a time. No rows are filtered here.
-- `07_joined_table.ipynb`: joins the three cleaned tables into one row per show and keeps only US shows with at least 3 listings.
-- `08_run_eda.py`: writes an automatic HTML EDA report for any CSV or SQLite file.
-- `09_feature_selection.ipynb`: builds model features, checks how they relate to each other and to price, and picks the features to keep.
+- `06_cleaning_procedure.ipynb`: loads the shows, artists and venues tables from the shared Google Sheet and cleans them one at a time (time zones, venue locations, duplicates). Apart from true duplicate shows, no rows are dropped here.
+- `07_joined_table.ipynb`: joins the three cleaned tables into one row per show, checks that the join added no duplicates, and applies every row filter in one place, with a table of how many shows each removes:
+  - US shows only
+  - shows whose date doesn't match the snapshot (likely rescheduled)
+  - non-concerts (magic, circus, plays, musicals, party nights)
+  - shows with fewer than 3 listings
+  - extreme prices (above Q3 + 1.5 IQR on log price) and reseller placeholder prices
+  - shows with no Last.fm popularity, artists below the low-popularity IQR fence (about 1,460 listeners), and artists under 10,000 listeners with no Last.fm tags (usually a wrong Last.fm match)
+
+  This leaves 13,373 shows.
+- `08_run_eda.py`: writes an automatic HTML EDA report for any CSV or SQLite file (a side tool, not a pipeline step). Reports go in `reports/eda/`.
+- `09_feature_selection.ipynb`: builds the model features, looks at how they relate to each other and to price, makes the train/test split, and picks the features to keep:
+  - **Features:** 18 candidates known on the snapshot day, e.g. `log_listeners`, `log_plays_per_listener`, `log_venue_listings`, `log_listings_vs_venue`, `sg_venue_score`, `genre` (Last.fm tags collapsed into 11 groups), `time_of_day`, `weekday`, `region`, `is_vegas`. Columns computed over days after the snapshot (e.g. `max_listings`, `n_priced_days`) are left out to avoid leakage.
+  - **Selection:** VIF, forward and backward selection, RFECV and lasso each "vote" for features; the top `N_FEATURES` by votes (ties broken by R² alone) become `FINAL_FEATURES`. Also checks interaction terms (nested F-tests) and outliers / high-leverage points.
+  - **Saves** `model_table_all.csv` (all candidates) and `model_table_selected.csv` (only `FINAL_FEATURES`), both with the `split` and `fold` columns.
 
 **`2_model_creation/`**
 
-- `10_enet.ipynb`: elastic net model on `joined_table.csv` joined with `music.db`/`price_history.parquet`.
-- `11_linear.ipynb`: linear regression on log median price, with VIF checks and train/test splits grouped by artist.
+- `10A_enet_full.ipynb` / `10B_enet_selected.ipynb`: ridge, lasso and elastic net (several `l1_ratio` values) on all candidates / the selected features, with `alpha` chosen by CV. Shows which coefficients get shrunk to 0.
+- `11_linear.ipynb`: OLS on log price for three feature sets (all candidates, the 09 selection, and the features the elastic net kept), with coefficients read as % effects on price, VIF checks and residual plots.
+- `12_knn.ipynb`: KNN regression. Compares standardized KNN with KNN on Gower distance, and tunes `k` and a single weight for the categorical/binary features.
+- `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
+- `14_kmeans_show_types.ipynb`: K-means on the numeric show traits (price left out) to look for natural "types" of shows, then compares how the types price.
 
-## Folders
+## Modeling setup
 
-- `0_data_collection/`, `1_data_cleaning_merging/`, `2_model_creation/`: the pipeline above.
-- `reports/eda/`: HTML reports made by `run_eda.py`. Open them in a browser.
-- `docs/`: course rubric.
-- `archive/`: work we no longer use, kept for reference. Contains the
-  Ticketmaster-era notebooks, older versions of 06/07, the unused tixinfo
-  scripts and reports, and the Nov 4 folder key. `archive/data/` is git-ignored.
-- `data/` (git-ignored, get it from the shared Drive):
-  - `gametime/`: raw daily resale price snapshots (main data source)
-  - `music.db`: SQLite database built by step 01
-  - `manual/venue_capacity_manual.csv`: hand-filled venue capacities
-  - `ticketmaster/interim/*.jsonl`: **saved API answers that step 04 reuses.
-    Don't delete these**, or every lookup gets repeated.
-  - `ticketmaster/clean/`: old Ticketmaster pulls (only the archived notebooks use them)
-  - `shows.csv`, `artists.csv`, `venues.csv` → `*_clean.csv` → `joined_table.csv` → `model_table.csv`
+- **Target:** `log_price`, the log of the show's median resale price about 14 days before the show. RMSE is on the log scale: an RMSE of 0.5 means a typical prediction is off by a factor of about e^0.5 ≈ 1.65.
+- **Split by artist:** about 20% of shows are held out as a test set, and every show by one artist is in either train or test, never both, so test scores reflect artists the model has never seen. The split is stratified by artist popularity (`StratifiedGroupKFold`).
+- **CV folds:** training shows carry a `fold` column (1-5), also grouped by artist. All tuning and feature selection use these folds; the test set is used once per model, at the end.
+- **Preprocessing:** categoricals are one-hot encoded (first level dropped), then everything is standardized. Missing SeatGeek and income values are filled with training medians, and `sg_unmatched` flags the venues SeatGeek didn't match.
+
+## Results
+
+Test-set results on log price (lower RMSE is better). Predicting the training mean for every show gives a test RMSE of about 0.565.
+
+| Model                                     | Notebook | CV RMSE | Test RMSE | Test R² |
+| ------------------------------------------- | ---------- | --------- | ----------- | --------- |
+| OLS, all candidates (18)                  | 11       | 0.497   | 0.489     | 0.249   |
+| OLS, selected features (10)               | 11       | 0.498   | 0.492     | 0.241   |
+| Ridge / elastic net, all candidates (18)  | 10A      | 0.496   | 0.490     | 0.247   |
+| Lasso, selected features (10)             | 10B      | 0.498   | 0.492     | 0.241   |
+| KNN, Gower distance, selected features (10) | 12     | 0.485   | 0.478     | 0.283   |
+
+`model_performances.xlsx` is the team's running tracker of model scores.
+
+Main findings:
+
+- **The models explain about a quarter of the variation in price.** Linear, regularized and KNN models all land close together, so the limit is the features, not the model.
+- **What raises prices:** artist popularity (Last.fm listeners) and fan devotion (plays per listener), bigger and higher-rated venues, and Las Vegas. More listings than the venue's usual, and late (9 pm+) start times, mean lower prices. Genre matters too: holding everything else fixed, latin and classical/soundtrack price highest and metal/punk lowest (about 39% below classical/soundtrack).
+- **Regularization barely changes anything:** the best `alpha` values are tiny and the elastic net keeps almost every feature, consistent with the low VIFs (all under 5).
+- **KNN with Gower distance** is the best model (test RMSE 0.478 vs. 0.492 for OLS) when the categorical features get a small weight (0.1), possibly because it can pick up combinations of features (e.g. a popular artist at a small venue).
+- **Genre can't be read off the other traits** (13): the genre KNN gets 29% of test shows right, against 19% for always guessing the most common genre, which supports keeping `genre` as its own feature.
+- **Show types** (14): shows split best into two fuzzy types, *big venues with popular artists* (median \$141) and *smaller venues with less popular artists* (median \$95), even though price wasn't used to make them. An earlier run isolated a cluster of wrong or nearly empty Last.fm profiles, which led to 07's low-popularity filters.
 
 ## The Data
 
-### GameTime
+### Gametime
 
-The GameTime dataset is a record of the average ticket prices of any given concert over 30 days of listings. The ticket price information is not public, but you can request access to the data through [Rebrowser.net](https://rebrowser.net/products/datasets/gametime) for academic/research purposes. We filtered their data by music events and pulled around 2 million entries from the summer of 2026.
+The Gametime dataset is a record of the average ticket prices of any given concert over 30 days of listings. The ticket price information is not public, but you can request access to the data through [Rebrowser.net](https://rebrowser.net/products/datasets/gametime) for academic/research purposes. We filtered their data by music events and pulled around 2 million entries from the summer of 2026.
 
-### LastFM
+Each show gets one price: the median listing price on the snapshot day, about 14 days before the show (03).
+
+### Last.fm and MusicBrainz
+
+Artist information (04). [Last.fm](https://www.last.fm/api) gives each artist's listener count (popularity), play count (plays per listener, a measure of fan devotion) and user tags, which 09 collapses into 11 genre groups. [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the artist's type (person or group), country and years active; those last two are mostly missing and aren't used as features.
+
+Last.fm sometimes matches the wrong (often obscure) act, which shows up as a very low listener count or no tags. 07 drops the most suspicious cases, and 14 checks that no cluster of them is left.
+
+### SeatGeek
+
+Venue information (05). The [SeatGeek API](https://platform.seatgeek.com/) gives each venue's location (city, state, latitude/longitude), a venue score (SeatGeek's measure of how popular the venue is), its number of upcoming events and, sometimes, its capacity. Venues SeatGeek can't match are flagged with `sg_unmatched`.
+
+### US Census
+
+Also in 05. The [Census geocoder](https://geocoding.geo.census.gov/) turns each venue's coordinates into a county, and the American Community Survey (5-year) gives that county's median household income.
+
+### API keys
 
 The data-collection notebooks read API keys from a `.env` file in the repo's top folder.
 Create one with these names and your own values. `.env` is git-ignored; never commit it.
@@ -81,7 +137,28 @@ LASTFM_SHARED_SECRET=
 CENSUS_API_KEY=
 ```
 
-### SeatGeek
+`TM_API_KEY` is only needed for the archived Ticketmaster notebooks.
+
+## Folders
+
+- `0_data_collection/`, `1_data_cleaning_merging/`, `2_model_creation/`: the pipeline above.
+- `app2/`: the Dash dashboard (see below).
+- `reports/eda/`: HTML reports made by `08_run_eda.py`. Open them in a browser.
+- `docs/`: course logistics and expectations.
+- `model_performances.xlsx`: running tracker of model scores.
+- `archive/`: work we no longer use, kept for reference. Contains the
+  Ticketmaster-era notebooks, older versions of 06/07/09, the first version of the app,
+  the unused tixinfo scripts and reports, and the Nov 4 folder key. `archive/data/` is git-ignored.
+- `data/` (git-ignored, get it from the shared Drive):
+  - `gametime/`: raw daily resale price snapshots (main data source)
+  - `gametime/interim/*.jsonl`: saved SeatGeek and Census answers that step 05 reuses
+  - `ticketmaster/interim/*.jsonl`: saved Last.fm and MusicBrainz answers that step 04 reuses.
+    **Don't delete either `interim/` folder**, or every lookup gets repeated.
+  - `ticketmaster/clean/`: old Ticketmaster pulls (only the archived notebooks use them)
+  - `music.db`: SQLite database built by step 01
+  - `manual/venue_capacity_manual.csv`: hand-filled venue capacities
+  - `shows.csv`, `artists.csv`, `venues.csv` → `*_clean.csv` → `joined_table.csv` → `model_table_all.csv` / `model_table_selected.csv`
+  - `price_history.parquet`: daily prices by days before the show, used only by the app's "When to Buy" page (not built by a pipeline notebook)
 
 ## Running the app
 
@@ -92,6 +169,16 @@ pip install -r app2/requirements.txt
 python app2/app.py        # then open http://127.0.0.1:8051
 ```
 
-The app reads small committed files in `app2/app_data/` and the saved model in `app2/models/`.
-When `data/joined_table.csv`, `data/model_table_all.csv` or `data/price_history.parquet` change,
-rebuild the app's copies with `python app2/build_app_data.py` and commit `app2/app_data/`.
+Tabs: Home, Explore Data, Simulation, Feature Selection, Model Performance, Fair Price
+Estimator, When to Buy and Over/Underpriced Shows.
+
+The app reads small committed files in `app2/app_data/`. A **Price model** picker at the top
+(KNN regression by default, the best model; also Linear (OLS), Lasso, Ridge and Elastic net) drives
+the Simulation, Fair Price Estimator and Over/Underpriced tabs. `app2/price_models.py` fits the five
+models at start-up on `app2/app_data/model_table_selected.csv` (a copy of 09's file) with the same
+settings, split and folds as notebooks 10-12, and the Model Performance tab shows the scores it computes.
+Run `python app2/price_models.py` to print them. Nothing is saved with joblib, so there's no
+scikit-learn version pin. The old OLS model files are kept in `archive/app/models_ols_v1/`.
+When `data/joined_table.csv`, `data/model_table_all.csv`, `data/model_table_selected.csv` or
+`data/price_history.parquet` change, rebuild the app's copies with `python app2/build_app_data.py`
+and commit `app2/app_data/`.

@@ -1,27 +1,14 @@
 # Import libraries
-from pathlib import Path
 import numpy as np
 import pandas as pd
-import joblib
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
 
-# Paths
-APP_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = APP_DIR / "app_data"  # committed; rebuild with build_app_data.py
-MODEL_DIR = APP_DIR / "models"
+from price_models import data as shows, predict, TEST_LOG_RMSE, DEFAULT_MODEL, FEATURES
 
-# Saved OLS model (a sklearn Pipeline) and the exact columns it expects
-model = joblib.load(MODEL_DIR / "ols_model.joblib")
-FEATURES = joblib.load(MODEL_DIR / "ols_features.joblib")
-CAT_COLS = ["weekday", "is_weekend", "on_tour", "artist_type", "venue_tier",
-            "top_tag", "state"]
-
-# The model's typical error on held-out shows (log scale), from Model Performance
-TEST_LOG_RMSE = 0.670
-
-# Load one row per show, with genre from the model table
-shows = pd.read_csv(DATA_DIR / "shows.csv")
+# One row per artist and one per venue, from the final model table (09).
+# Each of these values is fixed for an artist/venue, so nothing here is estimated.
+shows = shows.assign(listings=np.exp(shows["log_listings_vs_venue"] + shows["log_venue_listings"]))
 
 
 def most_common(s):
@@ -29,46 +16,31 @@ def most_common(s):
     return s.mode().iloc[0] if len(s) else np.nan
 
 
-# One row per artist and one per venue. Each of these values is fixed for an
-# artist/venue, so nothing here is estimated.
 artists = shows.groupby("artist_key").agg(
     artist_name=("artist_name", "first"),
     genre=("genre", most_common),
-    listeners=("listeners", "first"),
     log_listeners=("log_listeners", "first"),
-    plays_per_listener=("plays_per_listener", "first"),
-    n_shows=("n_shows", "first"),
-    n_venues=("n_venues", "first"),
-    years_active=("years_active", "first"),
-    top_tag=("top_tag", "first"),
-    artist_type=("artist_type", "first"),
-    on_tour=("on_tour", "first"),
+    log_plays_per_listener=("log_plays_per_listener", "first"),
     median_price=("price_median", "median"),
     n_in_data=("event_id", "size"),
 )
+artists["listeners"] = np.exp(artists["log_listeners"])
 
 venues = shows.groupby("venue_key").agg(
     venue=("venue", "first"), city=("city", "first"), state=("state", "first"),
-    lat=("lat", "first"), lon=("lon", "first"),
-    median_income=("median_income", "first"),
-    sg_upcoming_events=("sg_upcoming_events", "first"),
-    venue_tier=("venue_tier", "first"),
-    venue_listings=("venue_listings", "first"),
-    median_max_listings=("median_max_listings", "first"),
-    n_priced_days=("n_priced_days", "median"),
+    sg_venue_score=("sg_venue_score", "first"),
+    log_venue_listings=("log_venue_listings", "first"),
+    log_median_income=("log_median_income", "first"),
+    is_vegas=("is_vegas", "first"),
+    log_sg_upcoming_events=("log_sg_upcoming_events", "first"),
     n_in_data=("event_id", "size"),
 )
+venues["venue_listings"] = np.exp(venues["log_venue_listings"])
 
 # Typical artist for each genre (used when no specific artist is chosen)
 known = artists[artists["genre"].notna() & (artists["genre"] != "unknown")]
 genre_typical = known.groupby("genre").agg(
-    plays_per_listener=("plays_per_listener", "median"),
-    n_shows=("n_shows", "median"),
-    n_venues=("n_venues", "median"),
-    years_active=("years_active", "median"),
-    top_tag=("top_tag", most_common),
-    artist_type=("artist_type", most_common),
-    on_tour=("on_tour", most_common),
+    log_plays_per_listener=("log_plays_per_listener", "median"),
     median_price=("median_price", "median"),
 )
 
@@ -84,53 +56,43 @@ venue_options = [
 ]
 genre_options = [{"label": g, "value": g} for g in sorted(genre_typical.index)]
 
-WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
-            "Saturday", "Sunday"]
-WEEKEND_DAYS = {"Friday", "Saturday"}   # how the model defines is_weekend
-MONTHS = {7: "July", 8: "August", 9: "September", 10: "October", 11: "November"}
-
 
 def hour_label(h):
     return f"{(h - 1) % 12 + 1} {'AM' if h < 12 else 'PM'}"
 
 
+def time_of_day(hour):
+    # same groups as 09
+    if 6 <= hour <= 16:
+        return "early (before 5pm)"
+    if 17 <= hour <= 20:
+        return "evening (5-8pm)"
+    return "late (9pm or later)"
+
+
 # Prediction
-def predict_price(artist, venue, weekday, hour, month, days):
-    """Run the saved model for one show. `artist` is a dict of artist fields."""
+def predict_price(model_name, artist, venue, hour):
+    """Run the chosen model for one show. `artist` is a dict of artist fields."""
     row = {
-        "month": month,
-        "show_hour": hour,
-        "days_to_show": days,
-        # Tickets for sale come from the venue, not from the user
-        "log_listings": np.log1p(venue["venue_listings"]),
-        "log_max_listings": np.log1p(venue["median_max_listings"]),
-        "n_priced_days": venue["n_priced_days"],
+        "sg_venue_score": venue["sg_venue_score"],
+        "log_venue_listings": venue["log_venue_listings"],
+        "log_median_income": venue["log_median_income"],
+        "is_vegas": venue["is_vegas"],
+        "log_sg_upcoming_events": venue["log_sg_upcoming_events"],
+        # the show has the venue's usual number of listings
+        "log_listings_vs_venue": 0.0,
         "log_listeners": artist["log_listeners"],
-        "plays_per_listener": artist["plays_per_listener"],
-        "log_n_shows": np.log1p(artist["n_shows"]),
-        "n_venues": artist["n_venues"],
-        "years_active": artist["years_active"],
-        "lat": venue["lat"],
-        "lon": venue["lon"],
-        "log_median_max_listings": np.log1p(venue["median_max_listings"]),
-        "sg_upcoming_events": venue["sg_upcoming_events"],
-        "median_income": venue["median_income"],
-        "weekday": weekday,
-        "is_weekend": str(weekday in WEEKEND_DAYS),
-        "on_tour": str(bool(artist["on_tour"])),
-        "artist_type": artist["artist_type"],
-        "venue_tier": venue["venue_tier"],   # used by the model, not shown
-        "top_tag": artist["top_tag"],
-        "state": venue["state"],
+        "log_plays_per_listener": artist["log_plays_per_listener"],
+        "genre": artist["genre"],
+        "time_of_day": time_of_day(hour),
     }
-    X = pd.DataFrame([row])[FEATURES]
-    X[CAT_COLS] = X[CAT_COLS].astype(object)
-    return float(np.exp(model.predict(X)[0]))
+    return float(predict(model_name, pd.DataFrame([row])[FEATURES])[0])
 
 
 # Output card
-def result_card(title, price, venue, comparison):
-    low, high = price / np.exp(TEST_LOG_RMSE), price * np.exp(TEST_LOG_RMSE)
+def result_card(title, price, venue, comparison, model_name):
+    rmse = TEST_LOG_RMSE.get(model_name, TEST_LOG_RMSE[DEFAULT_MODEL])
+    low, high = price / np.exp(rmse), price * np.exp(rmse)
     return dbc.Card(dbc.CardBody([
         html.Small(title, className="text-muted"),
         html.H2(f"${price:,.0f}"),
@@ -152,8 +114,9 @@ layout = dbc.Container([
 
     html.H2("Price Simulation", className="mt-4"),
     html.P(
-        "Pick a venue and show time, then compare an artist's predicted price "
-        "with a typical show in a genre."
+        "Pick a venue and start time, then compare an artist's predicted price "
+        "with a typical show in a genre. The model is the one picked at the "
+        "top of the page."
     ),
 
     dbc.Row([
@@ -164,14 +127,7 @@ layout = dbc.Container([
                 value=venue_options[0]["value"], clearable=False,
                 style={"color": "black"}
             ),
-        ], md=6),
-        dbc.Col([
-            html.Label("Day of week"),
-            dcc.Dropdown(
-                id="sim-weekday", options=WEEKDAYS, value="Saturday",
-                clearable=False, style={"color": "black"}
-            ),
-        ], md=2),
+        ], md=8),
         dbc.Col([
             html.Label("Start time"),
             dcc.Dropdown(
@@ -179,25 +135,12 @@ layout = dbc.Container([
                 options=[{"label": hour_label(h), "value": h} for h in range(11, 24)],
                 value=20, clearable=False, style={"color": "black"}
             ),
-        ], md=2),
-        dbc.Col([
-            html.Label("Month"),
-            dcc.Dropdown(
-                id="sim-month",
-                options=[{"label": n, "value": m} for m, n in MONTHS.items()],
-                value=9, clearable=False, style={"color": "black"}
-            ),
-        ], md=2),
-    ], className="mb-3"),
-
-    html.Label("Days until the show"),
-    dcc.Slider(
-        id="sim-days", min=10, max=18, step=1, value=14,
-        marks={d: str(d) for d in range(10, 19)}
-    ),
+        ], md=4),
+    ], className="mb-2"),
     html.Small(
-        "The model was trained on shows 10 to 18 days out, from July to "
-        "November, so inputs are limited to that range.",
+        "Day of week, month and days until the show aren't in the final 10 "
+        "features (09 found they add almost nothing), so they aren't inputs. "
+        "The show is assumed to have the venue's usual number of listings.",
         className="text-muted"
     ),
 
@@ -232,61 +175,69 @@ layout = dbc.Container([
     ]),
 
     html.Hr(),
-    html.Small(
-        "Predictions come from the OLS model, which explains about 27% of the "
-        "variation in price on new shows. Treat results as estimates.",
-        className="text-muted"
-    ),
+    html.Small(id="sim-footnote", className="text-muted"),
 
 ], fluid=True)
 
 
 # Artist side
-def artist_result(artist_key, venue_key, weekday, hour, month, days):
+def artist_result(model_name, artist_key, venue_key, hour):
     a, v = artists.loc[artist_key], venues.loc[venue_key]
-    price = predict_price(a, v, weekday, hour, month, days)
+    price = predict_price(model_name, a, v, hour)
     return result_card(
         a["artist_name"], price, v,
         f"Actual median across this artist's shows in our data: "
-        f"${a['median_price']:,.0f}"
+        f"${a['median_price']:,.0f}",
+        model_name
     )
 
 
 # Genre side: typical artist, with popularity from the slider
-def genre_result(genre, pct, venue_key, weekday, hour, month, days):
+def genre_result(model_name, genre, pct, venue_key, hour):
     g, v = genre_typical.loc[genre], venues.loc[venue_key]
     in_genre = known[known["genre"] == genre]["listeners"].dropna()
     listeners = float(np.percentile(in_genre, pct))
     artist = g.to_dict()
-    artist["log_listeners"] = np.log1p(listeners)
-    price = predict_price(artist, v, weekday, hour, month, days)
+    artist["genre"] = genre
+    artist["log_listeners"] = np.log(listeners)
+    price = predict_price(model_name, artist, v, hour)
     return result_card(
         f"Typical {genre} artist ({listeners:,.0f} Last.fm listeners)", price, v,
         f"Actual median across {genre} shows in our data: "
-        f"${g['median_price']:,.0f}"
+        f"${g['median_price']:,.0f}",
+        model_name
     )
 
 
 @callback(
     Output("sim-artist-out", "children"),
+    Input("model-picker", "value"),
     Input("sim-artist", "value"), Input("sim-venue", "value"),
-    Input("sim-weekday", "value"), Input("sim-hour", "value"),
-    Input("sim-month", "value"), Input("sim-days", "value"),
+    Input("sim-hour", "value"),
 )
-def update_artist(artist, venue, weekday, hour, month, days):
-    if None in (artist, venue, weekday, hour, month, days):
+def update_artist(model_name, artist, venue, hour):
+    if None in (model_name, artist, venue, hour):
         return dbc.Alert("Please fill in every input.", color="warning")
-    return artist_result(artist, venue, weekday, hour, month, days)
+    return artist_result(model_name, artist, venue, hour)
 
 
 @callback(
     Output("sim-genre-out", "children"),
+    Input("model-picker", "value"),
     Input("sim-genre", "value"), Input("sim-pop", "value"),
-    Input("sim-venue", "value"), Input("sim-weekday", "value"),
-    Input("sim-hour", "value"), Input("sim-month", "value"),
-    Input("sim-days", "value"),
+    Input("sim-venue", "value"), Input("sim-hour", "value"),
 )
-def update_genre(genre, pct, venue, weekday, hour, month, days):
-    if None in (genre, pct, venue, weekday, hour, month, days):
+def update_genre(model_name, genre, pct, venue, hour):
+    if None in (model_name, genre, pct, venue, hour):
         return dbc.Alert("Please fill in every input.", color="warning")
-    return genre_result(genre, pct, venue, weekday, hour, month, days)
+    return genre_result(model_name, genre, pct, venue, hour)
+
+
+@callback(Output("sim-footnote", "children"), Input("model-picker", "value"))
+def update_footnote(model_name):
+    rmse = TEST_LOG_RMSE.get(model_name, TEST_LOG_RMSE[DEFAULT_MODEL])
+    return (
+        f"Predictions come from {model_name}. On test shows its typical error is "
+        f"a factor of about {np.exp(rmse):.2f}, which is the typical range shown. "
+        "Treat results as estimates."
+    )

@@ -5,9 +5,8 @@ import pandas as pd
 import plotly.express as px
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
+from theme import PLOT_TEMPLATE
 
-# Load historical pricing data
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 # Median price by days before the concert, summarised from the Gametime
 # price history (~1.6M rows) by app2/build_app_data.py so the repo stays small.
 DATA_DIR = Path(__file__).resolve().parents[1] / "app_data"
@@ -139,7 +138,7 @@ def update_history(price_type, days):
             "daysToEvent": "Days Before Concert",
             price_type: "Median Ticket Price ($)"
         },
-        template="plotly_dark"
+        template=PLOT_TEMPLATE
     )
 
     fig1.update_xaxes(autorange="reversed")
@@ -154,7 +153,7 @@ def update_history(price_type, days):
             "daysToEvent": "Days Before Concert",
             "median_listings": "Median Listings"
         },
-        template="plotly_dark"
+        template=PLOT_TEMPLATE
     )
 
     fig2.update_xaxes(autorange="reversed")
@@ -169,7 +168,7 @@ def update_history(price_type, days):
             "daysToEvent": "Days Before Concert",
             "concerts": "Concerts"
         },
-        template="plotly_dark"
+        template=PLOT_TEMPLATE
     )
 
     fig3.update_xaxes(autorange="reversed")

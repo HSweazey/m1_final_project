@@ -1,0 +1,88 @@
+/* App theme ("flat blocks" with dark outlines). Dash loads every .css file in assets/ automatically. */
+
+/* DM Sans, bundled so the app looks the same offline (SIL Open Font License, see fonts/OFL.txt) */
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/dm-sans-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;font-display:swap;src:url('fonts/dm-sans-latin-500-normal.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:600;font-display:swap;src:url('fonts/dm-sans-latin-600-normal.woff2') format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:700;font-display:swap;src:url('fonts/dm-sans-latin-700-normal.woff2') format('woff2')}
+
+/* Colors, corner radius and outlines: change these to retheme the whole app */
+:root{--font:'DM Sans';
+  --r:14px;
+  --bg:#eef2f3;
+  --panel:#fff;
+  --card:#f7fafb;
+  --text:#2b4550;
+  --head:#1f3a47;
+  --muted:#5f7680;
+  --hover:#e3f1f1;
+  --accent:#2e5b6f;
+  --accent-text:#fff;
+--header-bg:#2e5b6f;
+  --header-text:#e6f0f3;
+  --header-title:#fff;
+  --frame:1.5px solid #1d2b33;
+  --frame-soft:1.5px solid #1d2b33;
+  --shadow:none;
+  --tile-text:#fff;
+--t1:#f2836b;
+  --t2:#18a3bf;
+  --t3:#1fc6a2;
+  --t4:#f6c35b;
+  --t5:#2e5b6f;
+  --t1s:#f2836b;
+  --t2s:#18a3bf;
+  --t3s:#1fc6a2;
+  --t4s:#f6c35b;
+--c1:#f2836b;
+  --c2:#18a3bf;
+  --c3:#1fc6a2;
+  --c4:#f6c35b;
+  --c5:#2e5b6f;
+  --code:#1a7f99;
+  --codebg:#e4f4f8}
+
+body{background:var(--bg)!important;color:var(--text)!important;font-family:var(--font),system-ui,sans-serif!important;font-size:15px;line-height:1.6}
+h1,h2,h3,h4,h5,h6{font-family:var(--font),system-ui,sans-serif!important;color:var(--head)}
+.text-muted{color:var(--muted)!important}
+.app-shell{max-width:1440px;padding:1.2rem 1.6rem 2rem}
+.app-header{background:var(--header-bg);color:var(--header-text);border-radius:var(--r);padding:1.3rem 1.6rem;border:var(--frame)}
+.app-title{font-weight:700;font-size:2.1rem;letter-spacing:-.02em;color:var(--header-title)!important}
+.app-subtitle{font-size:1.05rem;color:var(--header-text);opacity:.95}
+.app-meta,.picker-note{color:var(--header-text);opacity:.75;display:block;font-size:.8rem}
+.picker-label{font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--header-text);margin-bottom:.25rem}
+.picker-note{margin-top:.35rem}
+.app-tabs{flex-wrap:nowrap!important;gap:.3rem;border:none!important;margin:1rem 0 .4rem;background:var(--panel);border-radius:var(--r);padding:.4rem;border:var(--frame)!important;overflow-x:auto}
+.app-tabs .nav-item{flex:1 1 auto}
+.app-tabs .nav-link{white-space:nowrap;text-align:center;border:none!important;border-radius:calc(var(--r) - 4px)!important;color:var(--muted)!important;font-weight:600;font-size:.88rem;padding:.5rem .7rem}
+.app-tabs .nav-link:hover{background:var(--hover);color:var(--text)!important}
+.app-tabs .nav-link.active{background:var(--accent)!important;color:var(--accent-text)!important}
+.stat-tile{border-radius:var(--r);padding:1rem 1.2rem;height:100%;color:var(--tile-text);border:var(--frame)}
+.tile-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600;opacity:.9}
+.tile-value{font-size:1.85rem;font-weight:700;line-height:1.2;margin:.2rem 0;white-space:nowrap}
+.tile-note{font-size:.8rem;opacity:.85}
+.tile-1{background:var(--t1)}.tile-2{background:var(--t2)}.tile-3{background:var(--t3)}.tile-4{background:var(--t4)}.tile-5{background:var(--t5)}
+.hp-section{background:var(--panel);border-radius:var(--r);padding:1.3rem 1.5rem;box-shadow:var(--shadow);border:var(--frame)}
+.hp-section-title{font-size:1.05rem;font-weight:700;margin-bottom:.9rem;display:flex;align-items:center;gap:.55rem;color:var(--head)!important}
+.hp-section-title::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--sec)}
+.hp-setup{--sec:var(--c1)}.hp-questions{--sec:var(--c2)}.hp-data{--sec:var(--c3)}.hp-methods{--sec:var(--c4)}.hp-caveats{--sec:var(--c5)}
+.hp-questions li{margin-bottom:.7rem}.hp-questions li::marker{color:var(--c2);font-weight:700}
+.card{background:var(--card)!important;border:var(--frame-soft)!important;border-radius:calc(var(--r) - 4px);color:var(--text)!important}
+.source-card{border-top:4px solid var(--sc)!important}
+.source-card h5{font-weight:700}
+.src-1{--sc:var(--t1s)}.src-2{--sc:var(--t2s)}.src-3{--sc:var(--t3s)}.src-4{--sc:var(--t4s)}
+code{color:var(--code);background:var(--codebg);padding:.05rem .3rem;border-radius:4px}
+.table{--bs-table-bg:transparent;--bs-table-hover-bg:var(--hover);color:var(--text)}
+.table th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.app-tabs .nav-item{flex:1 1 0}
+.hp-page .row>[class*=col]>.hp-section{height:100%}
+.tile-value{font-size:1.7rem}
+.funnel-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600;color:var(--muted);margin:.4rem 0 .5rem}
+.funnel-step{background:var(--card);border:var(--frame-soft);border-radius:calc(var(--r) - 6px);padding:.6rem .5rem;text-align:center;height:100%}
+.funnel-value{font-weight:700;font-size:1.25rem;color:var(--c1)}
+.funnel-text{font-size:.75rem;color:var(--muted);line-height:1.3}
+.caveat{background:var(--card);border:var(--frame-soft);border-left:4px solid var(--c5)!important;border-radius:calc(var(--r) - 6px);padding:.8rem 1rem;height:100%}
+.tile-4{color:#5a4210}
+.source-card{border-top:6px solid var(--sc)!important}
+.caveat{border-left:6px solid var(--c5)!important}
+.app-tabs .nav-link.active{border:1.5px solid #1d2b33!important}
