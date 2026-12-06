@@ -4,8 +4,8 @@ The full data/ folder is gitignored (it lives locally / on the team Drive), so
 the app can't read it on someone else's computer. This script copies just the
 columns and summaries the app uses into app2/app_data/, which IS committed.
 
-Re-run it whenever joined_table.csv, model_table_all.csv or
-price_history.parquet change:
+Re-run it whenever joined_table.csv, model_table_all.csv,
+model_table_selected.csv or price_history.parquet change:
 
     python app2/build_app_data.py
 """
@@ -32,7 +32,12 @@ shows = pd.read_csv(SRC / "joined_table.csv", usecols=SHOW_COLS).merge(
 )
 shows.to_csv(OUT / "shows.csv", index=False)
 
-# 2. Price by days-to-event (When to Buy page). The raw price history is
+# 2. The final model table (09): the app fits its five price models on it
+# at start-up (price_models.py), using the same split and folds as the notebooks.
+model_table = pd.read_csv(SRC / "model_table_selected.csv")
+model_table.to_csv(OUT / "model_table_selected.csv", index=False)
+
+# 3. Price by days-to-event (When to Buy page). The raw price history is
 # ~1.6M rows, so only the per-day summary the page plots is saved.
 history = pd.read_parquet(
     SRC / "price_history.parquet",
@@ -57,4 +62,5 @@ daily = history.groupby("daysToEvent").agg(
 ).reset_index()
 daily.to_csv(OUT / "price_by_days.csv", index=False)
 
-print(f"shows.csv: {len(shows):,} rows; price_by_days.csv: {len(daily)} rows")
+print(f"shows.csv: {len(shows):,} rows; model_table_selected.csv: "
+      f"{model_table.shape}; price_by_days.csv: {len(daily)} rows")
