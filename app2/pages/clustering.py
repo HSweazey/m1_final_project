@@ -221,12 +221,32 @@ layout = dbc.Container([
     ),
 
     dbc.Row([
-        dbc.Col(dcc.Graph(figure=size_fig), md=5),
-        dbc.Col(dcc.Graph(figure=scatter_fig), md=7)
+        dbc.Col([
+            dcc.Graph(figure=size_fig),
+            html.P(
+                "This chart shows the number and percentage "
+                "of concerts assigned to each cluster."
+            )
+        ], md=5),
+
+        dbc.Col([
+            dcc.Graph(figure=scatter_fig),
+            html.P(
+                "This scatterplot illustrates how concerts are "
+                "grouped based on typical venue resale listings "
+                "and artist popularity."
+            )
+        ], md=7)
     ], className="mb-4"),
 
     dbc.Row([
-        dbc.Col(dcc.Graph(figure=price_fig), md=12)
+        dbc.Col([
+            dcc.Graph(figure=price_fig),
+            html.P(
+                "This boxplot compares the distribution of "
+                "median resale ticket prices across the two clusters."
+            )
+        ], md=12)
     ], className="mb-4"),
 
     html.H4("Cluster Characteristics"),
@@ -239,11 +259,31 @@ layout = dbc.Container([
         responsive=True
     ),
 
+    html.P(
+        "This table summarizes the key characteristics of each "
+        "cluster, including ticket prices, venue characteristics, "
+        "and artist popularity."
+    ),
+
     html.H4("Selecting the Number of Clusters"),
 
     dbc.Row([
-        dbc.Col(dcc.Graph(figure=elbow_fig), md=6),
-        dbc.Col(dcc.Graph(figure=silhouette_fig), md=6)
+        dbc.Col([
+            dcc.Graph(figure=elbow_fig),
+            html.P(
+                "This graph helps identify an appropriate number "
+                "of clusters by examining the decrease in WCSS."
+            )
+        ], md=6),
+
+        dbc.Col([
+            dcc.Graph(figure=silhouette_fig),
+            html.P(
+                "This graph evaluates how well concerts fit "
+                "within their assigned clusters and how distinct "
+                "the clusters are from one another."
+            )
+        ], md=6)
     ], className="mb-4")
 
 ], fluid=True)
