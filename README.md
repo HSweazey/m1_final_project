@@ -173,6 +173,80 @@ pip install -r app2/requirements.txt
 python app2/app.py        # then open http://127.0.0.1:8051
 ```
 
+```
+## Running the App
+
+### 1. Clone the Repository
+
+Open your terminal and run:
+
+```bash
+git clone <GitHub repository URL>
+cd m1_final_project
+```
+
+### 2. Download the Required Data Files
+
+Make sure the following four files are downloaded:
+
+- `joined_table.csv`
+- `model_table_all.csv`
+- `model_table_selected.csv`
+- `price_history.parquet`
+
+Place all four files inside the `app_data/` folder.
+
+Your project structure should look like this:
+
+```text
+m1_final_project/
+├── app2/
+│   ├── app.py
+│   ├── requirements.txt
+│   └── pages/
+├── app_data/
+│   ├── joined_table.csv
+│   ├── model_table_all.csv
+│   ├── model_table_selected.csv
+│   └── price_history.parquet
+└── README.md
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+conda create -n pricing_the_pit python=3.11 -y
+conda activate pricing_the_pit
+```
+
+### 4. Install the Required Packages
+
+```bash
+pip install -r app2/requirements.txt
+```
+
+### 5. Run the Dashboard
+
+```bash
+python app2/app.py
+```
+
+### 6. Access the Dashboard
+
+Open the following URL in your web browser:
+
+http://127.0.0.1:8051
+
+### Dashboard Tabs
+
+- Home
+- Explore Data
+- Simulation
+- Feature Selection
+- Model Performance
+- Over/Underpriced Shows
+- Concert Clustering
+
 Tabs: Home, Explore Data, Simulation, Feature Selection, Model Performance, Fair Price
 Estimator, When to Buy and Over/Underpriced Shows.
 
