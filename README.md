@@ -43,17 +43,20 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `02_music_exploration.ipynb`: first look at the Gametime price data in `music.db`, to see how prices behave before modeling.
 - `03_build_shows.ipynb`: turns the daily price snapshots into one row per show, with artist, venue, date features and the price about 14 days before the show.
 - `04_build_artists_table.ipynb`: adds artist information (popularity, plays per listener, genre tags, years active) from Last.fm and MusicBrainz. Saved API answers in `data/ticketmaster/interim/` are reused, so a rerun only fetches new artists.
-- `05_build_venues.ipynb`: adds venue information (location, SeatGeek venue score, upcoming events, capacity, time zone, county income) from SeatGeek and the Census. Saved API answers are in `data/gametime/interim/`; venue capacities SeatGeek doesn't have are filled by hand in `data/manual/venue_capacity_manual.csv`.
+- `05_build_venues.ipynb`: adds venue information (location, SeatGeek venue score, upcoming events, capacity, time zone, county income) from SeatGeek and the Census. Saved API answers are in `data/gametime/interim/`; it also writes `data/manual/venue_capacity_manual.csv` so missing capacities can be filled by hand (capacity ended up not being used as a feature).
 
 **`1_data_cleaning_merging/`**
 
-- `06_cleaning_procedure.ipynb`: loads the shows, artists and venues tables from the shared Google Sheet and cleans them one at a time (time zones, venue locations, duplicates). No rows are filtered here.
+- `06_cleaning_procedure.ipynb`: loads the shows, artists and venues tables from the shared Google Sheet and cleans them one at a time (time zones, venue locations, duplicates). Apart from true duplicate shows, no rows are dropped here.
 - `07_joined_table.ipynb`: joins the three cleaned tables into one row per show, checks that the join added no duplicates, and applies every row filter in one place, with a table of how many shows each removes:
   - US shows only
   - shows whose date doesn't match the snapshot (likely rescheduled)
   - non-concerts (magic, circus, plays, musicals, party nights)
   - shows with fewer than 3 listings
-  - artists under 1,000 Last.fm listeners, and artists under 10,000 listeners with no Last.fm tags (usually a wrong Last.fm match)
+  - extreme prices (above Q3 + 1.5 IQR on log price) and reseller placeholder prices
+  - shows with no Last.fm popularity, artists below the low-popularity IQR fence (about 1,460 listeners), and artists under 10,000 listeners with no Last.fm tags (usually a wrong Last.fm match)
+
+  This leaves 13,373 shows.
 - `08_run_eda.py`: writes an automatic HTML EDA report for any CSV or SQLite file (a side tool, not a pipeline step). Reports go in `reports/eda/`.
 - `09_feature_selection.ipynb`: builds the model features, looks at how they relate to each other and to price, makes the train/test split, and picks the features to keep:
   - **Features:** 18 candidates known on the snapshot day, e.g. `log_listeners`, `log_plays_per_listener`, `log_venue_listings`, `log_listings_vs_venue`, `sg_venue_score`, `genre` (Last.fm tags collapsed into 11 groups), `time_of_day`, `weekday`, `region`, `is_vegas`. Columns computed over days after the snapshot (e.g. `max_listings`, `n_priced_days`) are left out to avoid leakage.
@@ -75,30 +78,28 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - **CV folds:** training shows carry a `fold` column (1-5), also grouped by artist. All tuning and feature selection use these folds; the test set is used once per model, at the end.
 - **Preprocessing:** categoricals are one-hot encoded (first level dropped), then everything is standardized. Missing SeatGeek and income values are filled with training medians, and `sg_unmatched` flags the venues SeatGeek didn't match.
 
-## Results so far
+## Results
 
 Test-set results on log price (lower RMSE is better). Predicting the training mean for every show gives a test RMSE of about 0.565.
 
 | Model                                     | Notebook | CV RMSE | Test RMSE | Test R² |
 | ------------------------------------------- | ---------- | --------- | ----------- | --------- |
 | OLS, all candidates (18)                  | 11       | 0.497   | 0.489     | 0.249   |
-| OLS, selected features                    | 11       | 0.498   | 0.492     | 0.241   |
-| Ridge / elastic net, all candidates       | 10       | 0.496   | 0.490     | n/a     |
-| Lasso, selected features                  | 10       | 0.498   | 0.492     | n/a     |
-| KNN, Gower distance, selected features    | 12       | 0.492   | 0.492     | 0.274   |
+| OLS, selected features (10)               | 11       | 0.498   | 0.492     | 0.241   |
+| Ridge / elastic net, all candidates (18)  | 10A      | 0.496   | 0.490     | 0.247   |
+| Lasso, selected features (10)             | 10B      | 0.498   | 0.492     | 0.241   |
+| KNN, Gower distance, selected features (10) | 12     | 0.485   | 0.478     | 0.283   |
 
-The 12-14 notebooks were last run on an earlier version of the selected feature set, so
-their numbers may shift a little when rerun. `model_performances.xlsx` is the team's running
-tracker of model scores.
+`model_performances.xlsx` is the team's running tracker of model scores.
 
 Main findings:
 
 - **The models explain about a quarter of the variation in price.** Linear, regularized and KNN models all land close together, so the limit is the features, not the model.
-- **What raises prices:** artist popularity (Last.fm listeners) and fan devotion (plays per listener), bigger and higher-rated venues, and Las Vegas. More listings than the venue's usual, and late (9 pm+) start times, mean lower prices. Genre matters too: every other genre prices about 17-39% below classical/soundtrack (the reference level), holding everything else fixed.
+- **What raises prices:** artist popularity (Last.fm listeners) and fan devotion (plays per listener), bigger and higher-rated venues, and Las Vegas. More listings than the venue's usual, and late (9 pm+) start times, mean lower prices. Genre matters too: holding everything else fixed, latin and classical/soundtrack price highest and metal/punk lowest (about 39% below classical/soundtrack).
 - **Regularization barely changes anything:** the best `alpha` values are tiny and the elastic net keeps almost every feature, consistent with the low VIFs (all under 5).
-- **KNN with Gower distance** slightly beats OLS when the categorical features get a small weight (0.1), possibly because it can pick up combinations of features (e.g. a popular artist at a small venue).
-- **Genre can't be read off the other traits** (13): the genre KNN is only slightly better than always guessing rock/indie, which supports keeping `genre` as its own feature.
-- **Show types** (14): K-means first isolated shows whose artist's Last.fm profile is wrong or nearly empty (a data-quality group). Without them, shows split into *big venues with popular artists* (median \$139) and *small and mid-size venues* (median \$95).
+- **KNN with Gower distance** is the best model (test RMSE 0.478 vs. 0.492 for OLS) when the categorical features get a small weight (0.1), possibly because it can pick up combinations of features (e.g. a popular artist at a small venue).
+- **Genre can't be read off the other traits** (13): the genre KNN gets 29% of test shows right, against 19% for always guessing the most common genre, which supports keeping `genre` as its own feature.
+- **Show types** (14): shows split best into two fuzzy types, *big venues with popular artists* (median \$141) and *smaller venues with less popular artists* (median \$95), even though price wasn't used to make them. An earlier run isolated a cluster of wrong or nearly empty Last.fm profiles, which led to 07's low-popularity filters.
 
 ## The Data
 
@@ -112,7 +113,7 @@ Each show gets one price: the median listing price on the snapshot day, about 14
 
 Artist information (04). [Last.fm](https://www.last.fm/api) gives each artist's listener count (popularity), play count (plays per listener, a measure of fan devotion) and user tags, which 09 collapses into 11 genre groups. [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the artist's type (person or group), country and years active; those last two are mostly missing and aren't used as features.
 
-Last.fm sometimes matches the wrong (often obscure) act, which shows up as a very low listener count or no tags. 07 drops the most suspicious cases, and 14 shows that some remain.
+Last.fm sometimes matches the wrong (often obscure) act, which shows up as a very low listener count or no tags. 07 drops the most suspicious cases, and 14 checks that no cluster of them is left.
 
 ### SeatGeek
 
@@ -143,7 +144,7 @@ CENSUS_API_KEY=
 - `0_data_collection/`, `1_data_cleaning_merging/`, `2_model_creation/`: the pipeline above.
 - `app2/`: the Dash dashboard (see below).
 - `reports/eda/`: HTML reports made by `08_run_eda.py`. Open them in a browser.
-- `docs/`: course logistics and expectations, and the website brief for the app.
+- `docs/`: course logistics and expectations.
 - `model_performances.xlsx`: running tracker of model scores.
 - `archive/`: work we no longer use, kept for reference. Contains the
   Ticketmaster-era notebooks, older versions of 06/07/09, the first version of the app,
