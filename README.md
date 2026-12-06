@@ -37,7 +37,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 ## Notebooks
 
-**`0_data_collection/`** SHANE, LIOR, FIONA, KIM ADD AI DISCLOSURES TO YOUR FILES
+**`0_data_collection/`** SHANE, FIONA, KIM ADD AI DISCLOSURES TO YOUR FILES
 
 - `01_build_music_db.py`: creates the SQLite database `music.db` from the raw Gametime .csv files.
   - *AI Disclosure: Described the data format and uploaded sections of a notebook from Data Pipelines (Prof. Kropko) to mimic how we used SQLITE to write databases.*
@@ -71,13 +71,14 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `10A_enet_full.ipynb` / `10B_enet_selected.ipynb`: ridge, lasso and elastic net (several `l1_ratio` values) on all candidates / the selected features, with `alpha` chosen by CV. Shows which coefficients get shrunk to 0.
   - *AI Disclosure: Used the ENet loop from class and asked AI to expand it to adapt to work on our data. Also requested graphs similar to the ones from the ENet lectures to look at how RMSE and R^2 change with alpha.*
 - `11_linear.ipynb`: OLS on log price for three feature sets (all candidates, the 09 selection, and the features the elastic net kept), with coefficients read as % effects on price, VIF checks and residual plots.
+  - **AI Disclosure: Had claude help in adjusting code from class to work with the project and how to adapt it to fit to this project. Also used to troubleshoot and debug code*
 - `12_knn.ipynb`: KNN regression. Compares standardized KNN with KNN on Gower distance, and tunes `k` and a single weight for the categorical/binary features.
 - `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
 - `14_kmeans_show_types.ipynb`: K-means on the numeric show traits (price left out) to look for natural "types" of shows, then compares how the types price.
 
 ## Modeling setup 
 
-SHANE, LIOR DOUBLE CHECK NUMBERS
+SHANE DOUBLE CHECK NUMBERS
 
 - **Target:** `log_price`, the log of the show's median resale price about 14 days before the show. RMSE is on the log scale: an RMSE of 0.5 means a typical prediction is off by a factor of about e^0.5 ≈ 1.65.
 - **Split by artist:** about 20% of shows are held out as a test set, and every show by one artist is in either train or test, never both, so test scores reflect artists the model has never seen. The split is stratified by artist popularity (`StratifiedGroupKFold`).
