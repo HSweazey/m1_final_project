@@ -116,3 +116,5 @@ code{color:var(--code);background:var(--codebg);padding:.05rem .3rem;border-radi
 #sim-artist-out,#sim-genre-out{flex:1;display:flex;flex-direction:column}
 #sim-artist-out .sim-context{flex:1}
 .funnel-value-sm{font-size:.9rem!important;line-height:1.2;padding:.15rem 0}
+.hp-section > .chart-block{height:auto!important}
+.caveat.note-box{height:auto}
