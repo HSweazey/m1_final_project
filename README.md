@@ -46,12 +46,16 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `02_music_exploration.ipynb`: first look at the Gametime price data in `music.db`, to see how prices behave before modeling.
   - *AI Disclosure: Described the layout of the data, our target variables, and what aspects of the data we wanted to explore in order to generate descriptive graphs.*
 - `03_build_shows.ipynb`: turns the daily price snapshots into one row per show, with artist, venue, date features and the price about 14 days before the show.
+    - *AI Disclosure: Helped to determine the correct target variable, median vs average, and complete initial show analysis.*
 - `04_build_artists_table.ipynb`: adds artist information (popularity, plays per listener, genre tags, years active) from Last.fm and MusicBrainz. Saved API answers in `data/ticketmaster/interim/` are reused, so a rerun only fetches new artists.
+  - *AI Disclosure: Assisted with API pull and caching data, as well as creating one singular artist table.*
 - `05_build_venues.ipynb`: adds venue information (location, SeatGeek venue score, upcoming events, capacity, time zone, county income) from SeatGeek and the Census. Saved API answers are in `data/gametime/interim/`; it also writes `data/manual/venue_capacity_manual.csv` so missing capacities can be filled by hand (capacity ended up not being used as a feature).
+  - *AI Disclosure: Assisted with API pull and caching data, as well as creating one singular artist table.*
 
 **`1_data_cleaning_merging/`**
 
 - `06_cleaning_procedure.ipynb`: loads the shows, artists and venues tables from the shared Google Sheet and cleans them one at a time (time zones, venue locations, duplicates). Apart from true duplicate shows, no rows are dropped here.
+  - *AI Disclosure: Helped assess what errors/data issues may occur with saved data prior to cleaning.*
 - `07_joined_table.ipynb`: joins the three cleaned tables into one row per show, checks that the join added no duplicates, and applies every row filter in one place, with a table of how many shows each removes:
   - US shows only
   - shows whose date doesn't match the snapshot (likely rescheduled)
@@ -310,8 +314,8 @@ CENSUS_API_KEY=
 Cleaning happens in four places:
 
 - `03_build_shows.ipynb` builds one row per show (shows have multiple entries so the median price is taken to represent the show)
-- `06_cleaning_procedure.ipynb` fixes each of the 3 tables by ___ SHANE FILL IN HOW THE SCRIPT CLEANS DATA (SUMMARY)
-- `07_joined_table.ipynb` joins each table and ___ FIONA FILL IN CLEANING/FILTERING/JOINING (SUMMARY)
+- `06_cleaning_procedure.ipynb` fixes each of the 3 tables by filtering out venues with no location, wrong time zones, and the same venue or artist showing up under two names (no dropping)
+- `07_joined_table.ipynb` joins the cleaned shows, artists, and venues tables into one row per show, then applies all of our row filters in one place; result is data/joined_table.csv
 - `09_feature_selection.ipynb` handles missing and extreme values and does feature selection. 
 
 The table below shows how many shows each step removes (with the number script in parantheses).
@@ -333,13 +337,24 @@ The table below shows how many shows each step removes (with the number script i
 | Minus very low Last.fm popularity (07)         |     13,508 |   1,339 |
 | Minus under 10,000 listeners with no tags (07) |     13,373 |     135 |
 
-**One row and one price per show (scripts 01, 03, 04, 05)** FIONA SPECIFY WHICH STEPS EACH FILE DID. DELETE/ADD WHATEVER FOR THIS WHOLE SECTION
+**One row and one price per show (scripts 01, 03, 04, 05)** 
 
-- `01_build_music_db.py` loads the raw files into SQLite, formats dates and skips exact duplicate rows.
-  - Each show's price is the median listing price from the snapshot closest to 14 days before the show, within a window of 10-18 days. About 74% of shows have a snapshot exactly 14 days out. Shows listed too late or held after our last snapshot (Oct 21) have no price in the window and are dropped.
-  - We use the median price rather than the minimum as the target, and model its log because dollar prices are very right-skewed.
-- Festival passes and tribute / party nights are dropped because they have no single artist to look up. The theme-night pattern is kept narrow so names like "Night Ranger" aren't caught.
-- Show names are cleaned into artist names (e.g. "Kelly Clarkson (Rescheduled from 8/8/2025)" becomes "Kelly Clarkson"), keeping the first-listed act as the headliner. Artist and venue keys are lowercased, with accents, punctuation and a leading "the" removed, so 03 and 04 produce the same keys.
+- `01_build_music_db.py` loads the raw Gametime price files and loads them into one SQLite database, data/music.db. 
+  - We used a database because the data is around 2 million rows spread over several CSV files. With a database, later notebooks can pull just the rows they need. 
+  - The script doesn't drop or change any data except to format dates and skip exact duplicate rows.
+- `02_music_exploration.ipynb` helps us decide which columns are worth keeping, which price to predict, and whether price depends more on the show itself or on how close the show is. 
+  - This shaped how we built the shows table in 03.
+- `03_build_shows.ipynb` turns the daily snapshots in music.db into one row per show, with one price for each show. 
+  - Took each show's median listing price from the snapshot closest to 14 days before the show. 
+  - Dropped festival passes and tribute or party nights, because they don't have a single artist we can look up. 
+  - Cleaned each show name into an artist name 
+  - Result is data/shows.csv, with 29,613 shows
+- `04_build_artists_table.ipynb` looks up each artist on Last.fm (listeners, play count, genre tags) 
+  - Saves one row per artist to data/artists.csv.
+- `05_build_venies.ipynb` matches each venue to SeatGeek to get its country, state, location, time zone, capacity and a popularity score. 
+  - Then uses the Census to add the county's median income
+  - Saves one row per venue to data/venues.csv
+  - Needed because venue size and location affect price a lot, and Gametime has no country column, so this is how we tell US shows from the rest
 
 **Fixing the tables (script 06)**
 
@@ -354,8 +369,6 @@ SHANE DO THIS SECTION
 - No shows are filtered in 06 except true duplicates, so all filters live in one place in 07.
 
 **Filters (07)**
-
-FIONA CHECK THIS SECTION
 
 07 first checks that the join adds no rows and no duplicates, then filters based on:
 
@@ -373,6 +386,6 @@ FIONA CHECK THIS SECTION
 SHANE CHECK THIS SECTION
 
 - `artist_country`, `year_formed` and `years_active` are 86-88% missing and aren't used.
-- SeatGeek venue score, upcoming events and county income are missing for about 21% of shows (unmatched venues). They're filled with the **training** median so nothing leaks from the test set, and `sg_unmatched` flags those venues.
+- SeatGeek venue score, upcoming events and county income are missing for about 21% of shows (unmatched venues). They're filled with the training median so nothing leaks from the test set, and `sg_unmatched` flags those venues.
 - Columns computed over the whole time Gametime tracked a show (`max_listings`, `n_priced_days`, `median_max_listings`) include days after the snapshot, so they're left out to avoid leakage.
 - We flags 89 outliers, 754 high-leverage and 588 influential shows, but keep them all. Dropping shows just because the model fits them badly wouldn't make sense.
