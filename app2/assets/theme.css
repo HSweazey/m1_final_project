@@ -107,3 +107,48 @@ code{color:var(--code);background:var(--codebg);padding:.05rem .3rem;border-radi
 .step-num{flex:0 0 1.8rem;height:1.8rem;border-radius:50%;background:#f6c35b;border:1.5px solid #1d2b33;display:flex;align-items:center;justify-content:center;font-weight:700}
 .pop-guide{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
 .funnel-step-on{background:#e4f4f8;border-color:#18a3bf!important;box-shadow:inset 0 0 0 1.5px #18a3bf}
+.step-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.9rem;height:1.9rem;padding:0 .45rem;border-radius:999px;background:var(--sec);color:#fff;border:1.5px solid #1d2b33;font-size:.85rem;font-weight:700}
+.hp-section-title:has(.step-badge)::before{display:none}
+.step-desc{min-height:2.6rem}
+.pop-guide .funnel-value{font-size:1.1rem;word-break:break-word}
+/* Simulator 2a/2b: stretch the artist profile so both result cards and charts line up */
+.hp-sec-2:has(#sim-artist-out),.hp-sec-3:has(#sim-genre-out){display:flex;flex-direction:column}
+#sim-artist-out,#sim-genre-out{flex:1;display:flex;flex-direction:column}
+#sim-artist-out .sim-context{flex:1}
+.funnel-value-sm{font-size:.9rem!important;line-height:1.2;padding:.15rem 0}
+.hp-section > .chart-block{height:auto!important}
+.caveat.note-box{height:auto}
+
+/* Header v2: centered title, model buttons underneath */
+.app-header.text-center .app-title{font-size:2.6rem}
+.model-bar{background:var(--panel);border:1.5px solid #1d2b33;border-radius:var(--r);padding:.9rem 1.2rem .8rem;margin-top:1rem}
+.model-bar .picker-label{color:var(--muted);margin-bottom:.5rem}
+.model-buttons{display:flex!important;flex-wrap:wrap;justify-content:center;gap:.5rem}
+.model-buttons .form-check{padding:0;margin:0}
+.model-btn{border:1.5px solid #1d2b33!important;border-radius:999px!important;background:#fff;color:var(--head);font-weight:600;padding:.4rem 1.1rem}
+.model-btn:hover{background:var(--hover)}
+.model-btn.active,.btn-check:checked+.model-btn{background:#18a3bf!important;color:#fff!important}
+.model-bar .picker-note{color:var(--muted);opacity:1;margin-top:.6rem;font-size:.85rem}
+
+/* Title box: its own color (deep plum, used nowhere else) with a stage-light glow */
+.app-header.title-box{background:radial-gradient(ellipse at 50% -30%,rgba(255,214,140,.35) 0%,rgba(255,214,140,0) 55%),
+  linear-gradient(135deg,#2b1638 0%,#4a2558 55%,#5e2a52 100%);border:1.5px solid #1d2b33;color:#f3e9f5;padding:1.6rem 1.6rem 1.3rem}
+.title-box .app-title{color:#fff!important;font-size:3rem;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.25)}
+.title-box .app-subtitle{color:#f1dff3;font-size:1.1rem;margin-top:.3rem}
+.title-box .app-meta{color:#d9c3dd;opacity:1}
+.title-kicker{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+  color:#2b1638;background:#ffd68c;border:1.5px solid #1d2b33;border-radius:999px;padding:.15rem .8rem;margin-bottom:.5rem}
+.title-row{display:flex;align-items:center;justify-content:center;gap:1.1rem}
+.eq{display:flex;align-items:flex-end;gap:4px;height:38px}
+.eq span{width:6px;border-radius:3px;background:#ffd68c}
+.eq span:nth-child(1){height:40%;background:#f2836b}.eq span:nth-child(2){height:85%;background:#ffd68c}
+.eq span:nth-child(3){height:60%;background:#1fc6a2}.eq span:nth-child(4){height:100%;background:#18a3bf}
+.eq span:nth-child(5){height:50%;background:#f3b5d6}
+.eq-right{transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference){
+  .eq span{animation:eqbounce 1.6s ease-in-out infinite alternate}
+  .eq span:nth-child(2){animation-delay:-.4s}.eq span:nth-child(3){animation-delay:-.8s}
+  .eq span:nth-child(4){animation-delay:-1.2s}.eq span:nth-child(5){animation-delay:-.2s}
+}
+@keyframes eqbounce{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
+.eq span{transform-origin:bottom}

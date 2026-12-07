@@ -1,115 +1,78 @@
 #Import libraries
 from dash import html, dcc, callback, Input, Output
 import dash_bootstrap_components as dbc
-from theme import PLOT_TEMPLATE, INK
+from theme import PLOT_TEMPLATE, INK, COLORS
 import plotly.express as px
+from components import section, stat_card, fit_fig, chart, step_title
 
 from price_models import TEST_PREDICTIONS
 
 #Page layout
 layout = dbc.Container([
 
-    html.H2("Over/Underpriced Shows", className="mt-4"),
+    # Summary tiles (follow the model picker)
+    html.Div(id="ou-summary-cards", className="mt-1"),
 
-    html.P(
-        "Compare actual resale prices of the test shows (artists the models "
-        "never saw) with the price predicted by the model picked at the top "
-        "of the page."
-    ),
-
-    # Actual vs. predicted prices section
-    html.Section([
-
-        html.H3(
-            "Actual vs. Predicted Prices",
-            className="hp-section-title"
-        ),
-
+    html.Div([
+        html.Div("What this is", className="part-tag"),
         html.Div([
+            html.H3("Which past shows sold for more or less than the model expected?", className="part-title"),
+            html.P("These are the test shows: real past concerts whose artists the models never saw. "
+                   "\"Overpriced\" means the show resold for more than the model predicted, \"underpriced\" "
+                   "means less. It's relative to the model, not a judgment of the price.", className="mb-0"),
+        ]),
+    ], className="part-banner"),
 
-            dcc.Graph(id="ou-scatter"),
-
-            html.P(
-                "Points above the reference line have actual "
-                "prices higher than predicted. Points below "
-                "the line have prices lower than predicted.",
-                className="chart-note"
-            )
-
-        ], className="chart-block")
-
-    ], className="hp-section hp-sec-1 mb-4"),
-
-       # Interactive filters and ranking table
-    html.Section([
-
-        html.H3(
-            "Explore Concert Price Differences",
-            className="hp-section-title"
-        ),
-
+    # All shows at once
+    dbc.Row(dbc.Col(section(step_title("1", "See Every Test Show"), "sec-1", [
         dbc.Row([
+            dbc.Col(chart(graph_id="ou-scatter", notes=[
+                "Each dot is one test show: predicted price across, actual price up (both on log scales).",
+                "Dots above the dashed line sold for more than predicted (overpriced), below it for less "
+                "(underpriced).",
+            ]), lg=7),
+            dbc.Col(html.Div([
+                html.Div("How to read it", className="sub-label"),
+                html.P("A perfect model would put every dot on the dashed line.", className="caveat note-box mb-2"),
+                html.P("The cloud is flatter than the line: cheap shows are predicted too high and the most "
+                       "expensive ones too low, so the biggest misses are the priciest shows.",
+                       className="caveat note-box mb-2"),
+                html.P("Switch the model at the top of the page to see how each one spreads the shows.",
+                       className="caveat note-box mb-0"),
+            ], className="chart-block h-100"), lg=5),
+        ], className="g-3"),
+    ])), className="g-3 mt-1"),
 
+    # The biggest misses
+    dbc.Row(dbc.Col(section(step_title("2", "Find the Biggest Gaps"), "sec-2", [
+        html.P("Pick a direction and how many shows to list. The chart and the table show the same shows, "
+               "ranked by the percentage gap between actual and predicted price."),
+        dbc.Row([
             dbc.Col([
-
-                html.Label(
-                    "Price Category",
-                    className="input-label"
-                ),
-
-                dcc.Dropdown(
-                    id="price-category",
-                    options=[
-                        "Overpriced",
-                        "Underpriced"
-                    ],
-                    value="Overpriced",
-                    clearable=False,
-                    style={"color": "black"}
-                )
-
+                html.Label("Price category", className="input-label"),
+                dcc.Dropdown(id="price-category", options=["Overpriced", "Underpriced"], value="Overpriced",
+                             clearable=False, style={"color": "black"}),
             ], md=6),
-
             dbc.Col([
+                html.Label("Number of concerts", className="input-label"),
+                dcc.Dropdown(id="number-shows", options=[10, 20, 50, 100], value=10,
+                             clearable=False, style={"color": "black"}),
+            ], md=6),
+        ], className="g-3 mb-3"),
+        chart(graph_id="ou-top-concerts", notes=[
+            "The shows with the largest gaps for the chosen direction and model.",
+            "Overpriced gaps can be several hundred percent (a few very expensive shows); underpriced gaps can't "
+            "go below -100%.",
+        ]),
+        html.Div([
+            html.Div("The same shows in detail", className="sub-label"),
+            html.Div(id="price-ranking-table", className="scroll-table"),
+            html.Small("Source: held-out test predictions. Overpriced and underpriced are relative to model "
+                       "estimates.", className="text-muted"),
+        ], className="mt-3"),
+    ])), className="g-3 mt-1"),
 
-                html.Label(
-                    "Number of Concerts",
-                    className="input-label"
-                ),
-
-                dcc.Dropdown(
-                    id="number-shows",
-                    options=[10, 20, 50, 100],
-                    value=10,
-                    clearable=False,
-                    style={"color": "black"}
-                )
-
-            ], md=6)
-
-        ], className="g-3 mb-4"),
-
-        html.Div(
-            id="price-ranking-table",
-            className="scroll-table"
-        ),
-
-        html.P(
-            "This table ranks concerts by the percentage difference "
-            "between actual and predicted ticket prices.",
-            className="chart-note"
-        ),
-
-        html.Small(
-            "Source: held-out test predictions. "
-            "Overpriced and underpriced are relative "
-            "to model estimates.",
-            className="text-muted"
-        )
-
-    ], className="hp-section hp-sec-2 mb-4"),
-
-], fluid=True)
+], fluid=True, className="hp-page")
 
 
 def with_differences(model_name):
@@ -135,17 +98,22 @@ def update_scatter(model_name):
         hover_data=["venue", "city", "state", "percent_difference"],
         title=f"Actual vs. Predicted Ticket Prices ({model_name}, test shows)",
         template=PLOT_TEMPLATE,
-        opacity=0.5,
+        opacity=0.45,
         log_x=True,
-        log_y=True
+        log_y=True,
+        color_discrete_sequence=[COLORS[0]],
     )
     low = min(df["actual_price"].min(), df["predicted_price"].min())
     high = max(df["actual_price"].max(), df["predicted_price"].max())
     fig.add_shape(type="line", x0=low, y0=low, x1=high, y1=high,
                   line=dict(color=INK, dash="dash"))
-    fig.update_layout(xaxis_title="Predicted Price ($, log scale)",
-                      yaxis_title="Actual Price ($, log scale)")
-    return fig
+    fig.update_layout(xaxis_title="Predicted price ($, log scale)",
+                      yaxis_title="Actual price ($, log scale)",
+                      title=f"Actual vs. predicted price ({model_name}, test shows)")
+    ticks = [20, 50, 100, 200, 500, 1000]
+    fig.update_xaxes(tickvals=ticks, ticktext=[f"${t:,}" for t in ticks])
+    fig.update_yaxes(tickvals=ticks, ticktext=[f"${t:,}" for t in ticks])
+    return fit_fig(fig, height=430)
 
 
 #Interactive ranking table
@@ -186,41 +154,8 @@ def update_table(category, number, model_name):
         "Difference (%)"
     ]
 
-    return dbc.Table.from_dataframe(
-        result.round(2),
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    )
+    return dbc.Table.from_dataframe(result.round(2), bordered=False, hover=True, size="sm", className="mb-0")
 
-# Price difference summary section
-layout.children.extend([
-
-    html.Section([
-
-        html.H3(
-            "Price Difference Summary",
-            className="hp-section-title"
-        ),
-
-        html.P(
-            "Explore overall pricing differences across "
-            "all held-out test concerts."
-        ),
-
-        html.Div(id="ou-summary-cards"),
-
-        html.P(
-            "These summary cards show how frequently actual "
-            "ticket prices differ from model predictions "
-            "and the average magnitude of those differences.",
-            className="chart-note mt-3"
-        )
-
-    ], className="hp-section hp-sec-3 mb-4")
-
-])
 
 # Update price difference summary cards
 @callback(
@@ -239,70 +174,13 @@ def update_summary_cards(model_name):
 
     avg_difference = df["price_difference"].abs().mean()
 
-    summaries = [
-        ("Total Concerts", f"{total:,}"),
-        ("Overpriced Concerts", f"{overpriced:,}"),
-        ("Underpriced Concerts", f"{underpriced:,}"),
-        ("Average Absolute Price Difference", f"${avg_difference:,.2f}")
-    ]
-
     return dbc.Row([
-
-        dbc.Col(
-
-            html.Div([
-
-                html.Div(label, className="tile-label"),
-
-                html.Div(value, className="tile-value")
-
-            ], className=f"stat-tile tile-{i + 1}"),
-
-            md=3
-
-        )
-
-        for i, (label, value) in enumerate(summaries)
-
+        stat_card("Test concerts", f"{total:,}", f"scored by {model_name}", n=5),
+        stat_card("Overpriced", f"{overpriced:,}", f"{overpriced / total:.0%} sold above the estimate", n=1),
+        stat_card("Underpriced", f"{underpriced:,}", f"{underpriced / total:.0%} sold below the estimate", n=2),
+        stat_card("Average gap", f"${avg_difference:,.2f}", "absolute, per show", n=4),
     ], className="g-3")
 
-# Top concert price differences section
-layout.children.extend([
-
-    html.Section([
-
-        html.H3(
-            "Top Concert Price Differences",
-            className="hp-section-title"
-        ),
-
-        html.P(
-            "Visualize the concerts with the largest "
-            "price differences based on the selected category."
-        ),
-
-        html.Div([
-
-            dcc.Graph(id="ou-top-concerts"),
-
-            html.P(
-                "Positive percentages indicate concerts priced above "
-                "model predictions, while negative percentages indicate "
-                "concerts priced below model predictions.",
-                className="chart-note"
-            )
-
-        ], className="chart-block mb-3"),
-
-        html.Small(
-            "This chart uses the price category and number "
-            "of concerts selected above.",
-            className="text-muted"
-        )
-
-    ], className="hp-section hp-sec-4 mb-4")
-
-])
 
 # Update top concert price differences
 @callback(
@@ -341,15 +219,15 @@ def update_top_concerts(category, number, model_name):
             "predicted_price",
             "price_difference"
         ],
-        title=f"Top {category} Concerts ({model_name})",
-        template=PLOT_TEMPLATE
+        title=f"Top {number} {category.lower()} concerts ({model_name})",
+        template=PLOT_TEMPLATE,
+        color_discrete_sequence=[COLORS[1] if category == "Overpriced" else COLORS[2]],
     )
 
     fig.update_layout(
-        xaxis_title="Price Difference (%)",
-        yaxis_title="Concert",
-        height=max(400, len(result) * 30 + 100),
+        xaxis_title="Actual vs. predicted price (%)",
+        yaxis_title=None,
         yaxis=dict(autorange="reversed")
     )
 
-    return fig
+    return fit_fig(fig, height=max(380, len(result) * 26 + 120), left=260)

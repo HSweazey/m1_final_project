@@ -25,39 +25,42 @@ server = app.server
 #Dashboard layout
 app.layout = dbc.Container([
 
-    # Header: title on the left, model picker on the right
+    # Header: project title, centered over the whole app
     html.Div([
-        dbc.Row([
-            dbc.Col([
-                html.H1("Pricing the Pit", className="app-title mb-1"),
-                html.P("Modeling what drives concert resale prices across 13,373 US shows",
-                       className="app-subtitle mb-1"),
-                html.Small(
-                    "Target: log median resale price about 14 days before the show · "
-                    "Jul–Nov 2026 · artist-grouped 80/20 train/test split",
-                    className="app-meta"
-                ),
-            ], lg=6),
+        html.Div("DS 6021 · Final Project", className="title-kicker"),
+        # equalizer bars on both sides of the title (drawn in assets/theme.css)
+        html.Div([
+            html.Div([html.Span() for _ in range(5)], className="eq eq-left"),
+            html.H1("Musical Chairs", className="app-title mb-0"),
+            html.Div([html.Span() for _ in range(5)], className="eq eq-right"),
+        ], className="title-row"),
+        html.P("A Machine Learning Approach to Estimating Fair Resale Prices for Live Music",
+               className="app-subtitle mb-1"),
+        html.Small(
+            "Built from 13,373 US concerts (July to November 2026). We predict what a ticket resells for "
+            "about two weeks before the show, then test on artists the models have never seen.",
+            className="app-meta"
+        ),
+    ], className="app-header title-box text-center"),
 
-            # Model picker: used by Simulation and Over/Underpriced
-            dbc.Col([
-                html.Label("Price model", className="picker-label"),
-                dcc.Dropdown(
-                    id="model-picker",
-                    options=[
-                        {"label": f"{name} (best, default)" if name == DEFAULT_MODEL else name,
-                         "value": name}
-                        for name in MODEL_NAMES
-                    ],
-                    value=DEFAULT_MODEL,
-                    clearable=False,
-                    persistence=True,
-                    style={"color": "black"},
-                ),
-                html.Small(id="model-picker-note", className="picker-note"),
-            ], lg=6),
-        ], className="g-3 align-items-center"),
-    ], className="app-header"),
+    # Model picker: one button per price model, used by Simulation and Over/Underpriced
+    html.Div([
+        html.Div("Price model", className="picker-label"),
+        dbc.RadioItems(
+            id="model-picker",
+            options=[
+                {"label": f"{name} (Best)" if name == DEFAULT_MODEL else name, "value": name}
+                for name in MODEL_NAMES
+            ],
+            value=DEFAULT_MODEL,
+            persistence=True,
+            className="btn-group model-buttons",
+            inputClassName="btn-check",
+            labelClassName="btn model-btn",
+            labelCheckedClassName="active",
+        ),
+        html.Div(id="model-picker-note", className="picker-note"),
+    ], className="model-bar text-center"),
 
     # tab_id + active_tab: the first tab's content is shown on load
     # (without it, some browsers, e.g. the VS Code preview, show nothing until a tab is clicked)

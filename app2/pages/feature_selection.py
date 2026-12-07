@@ -1,451 +1,65 @@
-
 # Import libraries
 import pandas as pd
 import plotly.express as px
-from dash import html, dcc
+from dash import html
 import dash_bootstrap_components as dbc
-from theme import PLOT_TEMPLATE
+from theme import PLOT_TEMPLATE, COLORS
+from components import section, stat_card, fit_fig, chart, table_block, findings, step_title, nice_table
 
 # Recommended features from notebook 09
 features = pd.DataFrame({
-
     "Feature": [
-        "sg_venue_score",
-        "log_venue_listings",
-        "log_listeners",
-        "genre",
-        "time_of_day",
-        "log_median_income",
-        "is_vegas",
-        "log_listings_vs_venue",
-        "log_plays_per_listener",
-        "log_sg_upcoming_events"
+        "sg_venue_score", "log_venue_listings", "log_listeners", "genre", "time_of_day",
+        "log_median_income", "is_vegas", "log_listings_vs_venue", "log_plays_per_listener",
+        "log_sg_upcoming_events",
     ],
-
     "Description": [
-        "Venue popularity (SeatGeek score)",
-        "Typical venue listings (venue size)",
-        "Artist popularity",
-        "Music genre",
-        "Show start time",
-        "Local household income",
-        "Las Vegas location",
-        "Show listings relative to venue",
-        "Fan engagement",
-        "Venue's upcoming events"
-    ]
-
+        "Venue popularity (SeatGeek score)", "Typical venue listings (venue size)", "Artist popularity",
+        "Music genre", "Show start time", "Local household income", "Las Vegas location",
+        "Show listings relative to venue", "Fan engagement", "Venue's upcoming events",
+    ],
 })
 
 # Cross-validation results from notebook 09
 results = pd.DataFrame({
-
-    "Model": [
-        "Baseline",
-        "Forward Selection",
-        "Recommended Features",
-        "All Candidates"
-    ],
-
-    "RMSE": [
-        0.573,
-        0.502,
-        0.498,
-        0.497
-    ]
-
+    "Model": ["Baseline", "Forward Selection", "Recommended Features", "All Candidates"],
+    "RMSE": [0.573, 0.502, 0.498, 0.497],
 })
 
 # Graph: Compare feature selection results
-fig = px.bar(
-    results,
-    x="Model",
-    y="RMSE",
-    color="Model",
-    text="RMSE",
-    title="Cross-Validation RMSE Comparison",
-    template=PLOT_TEMPLATE
-)
-
+fig = px.bar(results, x="Model", y="RMSE", color="Model", text="RMSE",
+             title="Cross-validation RMSE by feature set", template=PLOT_TEMPLATE)
 fig.update_traces(textposition="outside")
-fig.update_layout(showlegend=False)
-fig.update_yaxes(range=[0, 0.7], title="RMSE (Log Price)")
+fig.update_layout(showlegend=False, xaxis_title=None)
+fig.update_yaxes(range=[0, 0.7], title="RMSE (log price)")
+fit_fig(fig)
 
-# Feature selection page layout
-layout = dbc.Container([
-
-    html.H2("Feature Selection", className="mt-4"),
-
-    html.P(
-        "Feature selection identifies important predictors "
-        "while reducing unnecessary model complexity."
-    ),
-
-    # Summary cards
-    dbc.Row([
-
-        dbc.Col(html.Div([
-            html.Div("Candidate Features", className="tile-label"),
-            html.Div("18", className="tile-value")
-        ], className="stat-tile tile-1"), md=3),
-
-        dbc.Col(html.Div([
-            html.Div("Recommended Features", className="tile-label"),
-            html.Div("10", className="tile-value")
-        ], className="stat-tile tile-2"), md=3),
-
-        dbc.Col(html.Div([
-            html.Div("CV RMSE (Log Price)", className="tile-label"),
-            html.Div("0.498", className="tile-value")
-        ], className="stat-tile tile-3"), md=3),
-
-        dbc.Col(html.Div([
-            html.Div("CV R-Squared", className="tile-label"),
-            html.Div("0.24", className="tile-value")
-        ], className="stat-tile tile-4"), md=3)
-
-    ], className="g-3 mt-1 mb-4"),
-
-    # Model comparison
-    html.Section([
-
-        html.H3(
-            "Cross-Validation Performance",
-            className="hp-section-title"
-        ),
-
-        html.Div([
-            dcc.Graph(figure=fig),
-
-            html.P(
-                "The 10 recommended features achieve nearly "
-                "the same predictive performance as all 18 "
-                "candidate features.",
-                className="chart-note"
-            )
-
-        ], className="chart-block")
-
-    ], className="hp-section hp-sec-2 mb-4"),
-
-     # Feature selection methods
-    html.Section([
-
-        html.H3(
-            "Feature Selection Methods",
-            className="hp-section-title"
-        ),
-
-        dbc.Accordion([
-
-            dbc.AccordionItem(
-                "VIF was used to identify multicollinearity "
-                "between predictors.",
-                title="Variance Inflation Factor (VIF)"
-            ),
-
-            dbc.AccordionItem(
-                "Forward selection adds predictors that improve "
-                "cross-validation performance.",
-                title="Forward Selection"
-            ),
-
-            dbc.AccordionItem(
-                "Backward selection removes less useful predictors "
-                "from the full model.",
-                title="Backward Selection"
-            ),
-
-            dbc.AccordionItem(
-                "RFECV recursively removes features using "
-                "cross-validation to evaluate performance.",
-                title="Recursive Feature Elimination"
-            ),
-
-            dbc.AccordionItem(
-                "Lasso uses an L1 penalty to shrink coefficients "
-                "and identify important predictors. At the selected "
-                "alpha of 0.0002, it retained 39 of 40 encoded columns, "
-                "so we used how long each feature survived along the "
-                "lasso path instead.",
-                title="Lasso Feature Selection"
-            )
-
-        ], start_collapsed=True)
-
-    ], className="hp-section hp-sec-3 mb-4"),
-
-    # Recommended features
-    html.Section([
-
-        html.H3(
-            "Recommended Predictors",
-            className="hp-section-title"
-        ),
-
-        html.Div([
-            dbc.Table.from_dataframe(
-                features,
-                striped=True,
-                bordered=True,
-                hover=True,
-                responsive=True
-            )
-        ], className="scroll-table"),
-
-        html.P(
-            "These 10 predictors were selected to balance "
-            "predictive performance and model complexity.",
-            className="chart-note"
-        )
-
-    ], className="hp-section hp-sec-4 mb-4"),
-
-    # Findings
-    html.Section([
-
-        html.H3(
-            "Key Findings",
-            className="hp-section-title"
-        ),
-
-        html.Ul([
-            html.Li(
-                "Venue popularity was the strongest individual predictor "
-                "(it explains 17% of the variation in log price on its own)."
-            ),
-            html.Li(
-                "Artist popularity and fan engagement were important "
-                "pricing predictors."
-            ),
-            html.Li(
-                "The recommended feature set performed almost the same "
-                "as all 18 candidates (CV RMSE 0.498 vs. 0.497)."
-            ),
-            html.Li(
-                "The recommended linear model explained approximately "
-                "24% of the variation in log ticket prices."
-            )
-        ]),
-
-        html.P(
-            "Source: 09_feature_selection.ipynb. "
-            "Results are from training-set cross-validation, "
-            "not final test-set evaluation.",
-            className="text-muted"
-        )
-
-    ], className="hp-section hp-sec-5 mb-4")
-
-], fluid=True)
-
-# Regularized regression feature selection results
+# Regularized regression feature selection results (10A, all 18 candidates)
 regularized_features = pd.DataFrame({
     "Model": ["Ridge", "Lasso", "Elastic Net"],
     "Features Kept": [45, 35, 36],
     "Features Removed": [0, 10, 9],
-    "Percentage Kept": [100.0, 77.8, 80.0]
+    "Percentage Kept": [100.0, 77.8, 80.0],
 })
 
-# Graph: Compare features retained by each model
-reg_feature_fig = px.bar(
-    regularized_features,
-    x="Model",
-    y=["Features Kept", "Features Removed"],
-    barmode="stack",
-    title="Feature Retention by Regularized Model",
-    template=PLOT_TEMPLATE
-)
-
-reg_feature_fig.update_layout(
-    yaxis_title="Number of Encoded Features"
-)
-
-# Add regularized feature selection to page
-layout.children.extend([
-
-    html.Section([
-
-        html.H3(
-            "Regularized Regression Feature Selection",
-            className="hp-section-title"
-        ),
-
-        html.P(
-            "Ridge, Lasso, and Elastic Net use penalties "
-            "to shrink regression coefficients and reduce "
-            "model complexity."
-        ),
-
-        # Summary cards
-        dbc.Row([
-
-            dbc.Col(html.Div([
-                html.Div("Total Encoded Features", className="tile-label"),
-                html.Div("45", className="tile-value")
-            ], className="stat-tile tile-1"), md=4),
-
-            dbc.Col(html.Div([
-                html.Div("Retained by All Models", className="tile-label"),
-                html.Div("35", className="tile-value")
-            ], className="stat-tile tile-2"), md=4),
-
-            dbc.Col(html.Div([
-                html.Div("Features Removed by Lasso", className="tile-label"),
-                html.Div("10", className="tile-value")
-            ], className="stat-tile tile-3"), md=4)
-
-        ], className="g-3 mb-4"),
-
-        # Feature retention graph
-        html.Div([
-
-            dcc.Graph(figure=reg_feature_fig),
-
-            html.P(
-                "Lasso removed the most encoded features, "
-                "while Ridge retained all 45.",
-                className="chart-note"
-            )
-
-        ], className="chart-block"),
-
-        # Feature retention table
-        html.Div([
-
-            dbc.Table.from_dataframe(
-                regularized_features,
-                striped=True,
-                bordered=True,
-                hover=True,
-                responsive=True
-            )
-
-        ], className="scroll-table"),
-
-        html.P(
-            "The table compares the number and percentage "
-            "of features retained by each regularized model.",
-            className="chart-note"
-        ),
-
-        html.H4("Key Findings", className="sub-label mt-4"),
-
-        html.Ul([
-            html.Li(
-                "Ridge retained all 45 encoded features."
-            ),
-            html.Li(
-                "Lasso removed 10 encoded features."
-            ),
-            html.Li(
-                "Elastic Net (l1_ratio 0.75) removed 9 encoded features."
-            ),
-            html.Li(
-                "All the models retained the same 35 encoded features."
-            ),
-            html.Li(
-                "All the models had almost the same CV RMSE "
-                "(0.4963 to 0.4965), so the penalty type barely mattered."
-            ),
-            html.Li(
-                "Genre had the largest coefficients: Latin and "
-                "classical/soundtrack shows priced highest and "
-                "metal/punk lowest."
-            )
-        ]),
-
-        html.P(
-            "Categorical variables with many levels can have larger "
-            "combined coefficient magnitudes. These values should "
-            "not be interpreted as individual predictor effects."
-        ),
-
-        html.P(
-            "Source: 10A_enet_full.ipynb (all 18 candidate features, "
-            "45 encoded columns). The app's lasso, ridge and elastic net "
-            "price models use the settings from 10B_enet_selected.ipynb "
-            "(the 10 recommended features).",
-            className="text-muted"
-        )
-
-    ], className="hp-section hp-sec-1 mb-4")
-
-])
+reg_feature_fig = px.bar(regularized_features, x="Model", y=["Features Kept", "Features Removed"],
+                         barmode="stack", title="Encoded columns kept by each penalty", template=PLOT_TEMPLATE,
+                         color_discrete_sequence=[COLORS[2], COLORS[1]])
+reg_feature_fig.update_layout(yaxis_title="Encoded columns", xaxis_title=None)
+fit_fig(reg_feature_fig, legend_top=True)
 
 # Full vs selected feature sets
 feature_reduction = pd.DataFrame({
     "Feature Set": ["Full", "Selected"],
     "Predictors Retained": [18, 10],
-    "Predictors Removed": [0, 8]
+    "Predictors Removed": [0, 8],
 })
 
-# Graph: Original predictor reduction
-reduction_fig = px.bar(
-    feature_reduction,
-    x="Feature Set",
-    y=["Predictors Retained", "Predictors Removed"],
-    barmode="stack",
-    title="Original Predictor Reduction",
-    template=PLOT_TEMPLATE
-)
-
-reduction_fig.update_layout(
-    yaxis_title="Number of Original Predictors",
-    xaxis_title="Feature Set"
-)
-
-# Full vs. selected feature sets section
-layout.children.extend([
-
-    html.Section([
-
-        html.H3(
-            "Full vs. Selected Feature Sets",
-            className="hp-section-title"
-        ),
-
-        html.P(
-            "Compare the full and selected feature sets to understand "
-            "the balance between model complexity and predictive performance."
-        ),
-
-        # Summary cards
-        dbc.Row([
-
-            dbc.Col(html.Div([
-                html.Div("Full Predictors", className="tile-label"),
-                html.Div("18", className="tile-value")
-            ], className="stat-tile tile-1"), md=4),
-
-            dbc.Col(html.Div([
-                html.Div("Selected Predictors", className="tile-label"),
-                html.Div("10", className="tile-value")
-            ], className="stat-tile tile-2"), md=4),
-
-            dbc.Col(html.Div([
-                html.Div("Predictor Reduction", className="tile-label"),
-                html.Div("44.4%", className="tile-value")
-            ], className="stat-tile tile-3"), md=4)
-
-        ], className="g-3 mb-4"),
-
-        # Feature reduction graph
-        html.Div([
-
-            dcc.Graph(figure=reduction_fig),
-
-            html.P(
-                "Feature selection reduced the original predictors "
-                "from 18 to 10, removing eight predictors.",
-                className="chart-note"
-            )
-
-        ], className="chart-block")
-
-    ], className="hp-section hp-sec-2 mb-4")
-
-])
+reduction_fig = px.bar(feature_reduction, x="Feature Set", y=["Predictors Retained", "Predictors Removed"],
+                       barmode="stack", title="Original predictors: full vs. selected", template=PLOT_TEMPLATE,
+                       color_discrete_sequence=[COLORS[2], COLORS[1]])
+reduction_fig.update_layout(yaxis_title="Original predictors", xaxis_title=None)
+fit_fig(reduction_fig, legend_top=True)
 
 # Encoded feature retention comparison
 feature_comparison = pd.DataFrame({
@@ -455,207 +69,160 @@ feature_comparison = pd.DataFrame({
     "Features Kept": [36, 20],
     "Features Removed": [9, 4],
     "CV RMSE": [0.4963, 0.4975],
-    "Test RMSE": [0.4900, 0.4922]
+    "Test RMSE": [0.4900, 0.4922],
 })
 
-# Graph: Encoded features retained and removed
-retention_fig = px.bar(
-    feature_comparison,
-    x="Feature Set",
-    y=["Features Kept", "Features Removed"],
-    barmode="stack",
-    title="Encoded Feature Retention: Full vs. Selected",
-    template=PLOT_TEMPLATE
-)
+retention_fig = px.bar(feature_comparison, x="Feature Set", y=["Features Kept", "Features Removed"],
+                       barmode="stack", title="Encoded columns: full vs. selected", template=PLOT_TEMPLATE,
+                       color_discrete_sequence=[COLORS[2], COLORS[1]])
+retention_fig.update_layout(yaxis_title="Encoded columns", xaxis_title=None)
+fit_fig(retention_fig, legend_top=True)
 
-retention_fig.update_layout(
-    yaxis_title="Number of Encoded Features",
-    xaxis_title="Feature Set"
-)
-
-# Graph: Full vs. selected predictive performance
-performance_comparison_fig = px.bar(
-    feature_comparison,
-    x="Feature Set",
-    y=["CV RMSE", "Test RMSE"],
-    barmode="group",
-    title="Predictive Performance: Full vs. Selected",
-    template=PLOT_TEMPLATE
-)
-
-performance_comparison_fig.update_layout(
-    yaxis_title="RMSE (Log Price)",
-    xaxis_title="Feature Set"
-)
-
-# Display full vs. selected comparison graphs
-layout.children.extend([
-
-    html.Section([
-
-        html.H3(
-            "Feature Retention and Model Performance",
-            className="hp-section-title"
-        ),
-
-        dbc.Row([
-
-            dbc.Col(html.Div([
-
-                dcc.Graph(figure=retention_fig),
-
-                html.P(
-                    "The selected feature set retains fewer "
-                    "encoded features than the full feature set.",
-                    className="chart-note"
-                )
-
-            ], className="chart-block h-100"), md=6),
-
-            dbc.Col(html.Div([
-
-                dcc.Graph(figure=performance_comparison_fig),
-
-                html.P(
-                    "Both feature sets achieve similar predictive "
-                    "performance despite their differences in complexity.",
-                    className="chart-note"
-                )
-
-            ], className="chart-block h-100"), md=6)
-
-        ], className="g-3")
-
-    ], className="hp-section hp-sec-3 mb-4")
-
-])
-
-# Full vs. selected feature comparison table
-layout.children.extend([
-
-    html.H4("Feature Set Comparison"),
-
-    dbc.Table.from_dataframe(
-        feature_comparison,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    ),
-
-    html.P(
-        "Lower RMSE indicates better predictive performance. "
-        "The selected feature set uses fewer predictors.",
-        className="text-muted"
-    ),
-
-])
+performance_comparison_fig = px.bar(feature_comparison, x="Feature Set", y=["CV RMSE", "Test RMSE"],
+                                    barmode="group", title="Predictive performance: full vs. selected",
+                                    template=PLOT_TEMPLATE, text_auto=".4f")
+performance_comparison_fig.update_layout(yaxis_title="RMSE (log price)", xaxis_title=None)
+performance_comparison_fig.update_yaxes(range=[0, 0.6])
+fit_fig(performance_comparison_fig, legend_top=True)
 
 # Encoded features removed by the best models
 removed_features_comparison = pd.DataFrame({
-    "Full - Elastic Net": [
-        "on_tour",
-        "genre_country",
-        "genre_pop",
-        "genre_unknown",
-        "weekday_Friday",
-        "weekday_Monday",
-        "weekday_Wednesday",
-        "time_of_day_early",
-        "month_10"
-    ],
-    "Selected - Lasso": [
-        "genre_country",
-        "genre_pop",
-        "genre_unknown",
-        "time_of_day_early",
-        "",
-        "",
-        "",
-        "",
-        ""
-    ]
+    "Full - Elastic Net": ["on_tour", "genre_country", "genre_pop", "genre_unknown", "weekday_Friday",
+                           "weekday_Monday", "weekday_Wednesday", "time_of_day_early", "month_10"],
+    "Selected - Lasso": ["genre_country", "genre_pop", "genre_unknown", "time_of_day_early",
+                         "", "", "", "", ""],
 })
 
-# Display removed features
-layout.children.extend([
+# Feature selection page layout
+layout = dbc.Container([
 
-    html.Section([
+    # Headline numbers
+    dbc.Row([
+        stat_card("Candidate features", "18", "built in 07 and 09", n=1),
+        stat_card("Recommended features", "10", "used by every price model", n=2),
+        stat_card("CV RMSE (log price)", "0.498", "vs. 0.497 with all 18", n=3),
+        stat_card("CV R²", "0.24", "linear model, training CV", n=4),
+    ], className="g-3 mt-1"),
 
-        html.H3(
-            "Encoded Features Removed",
-            className="hp-section-title"
-        ),
-
-        html.P(
-            "These encoded features had coefficients "
-            "shrunk to exactly zero."
-        ),
-
+    html.Div([
+        html.Div("How we chose", className="part-tag"),
         html.Div([
-
-            dbc.Table.from_dataframe(
-                removed_features_comparison,
-                striped=True,
-                bordered=True,
-                hover=True,
-                responsive=True
-            )
-
-        ], className="scroll-table"),
-
-        html.P(
-            "Elastic Net removed nine encoded features "
-            "from the full feature set, while Lasso removed "
-            "four from the selected feature set.",
-            className="chart-note"
-        )
-
-    ], className="hp-section hp-sec-5 mb-4")
-
-])
-
-# Full vs. selected feature set findings
-layout.children.extend([
-
-    html.Section([
-
-        html.H3(
-            "Key Findings: Full vs. Selected Features",
-            className="hp-section-title"
-        ),
-
-        html.Ul([
-
-            html.Li(
-                "Feature selection reduced the original "
-                "predictors from 18 to 10, a reduction of 44.4%."
-            ),
-
-            html.Li(
-                "Regularization further reduces model complexity "
-                "by shrinking some coefficients to zero."
-            ),
-
-            html.Li(
-                "Comparing cross-validation and test RMSE helps "
-                "evaluate the trade-off between model complexity "
-                "and predictive performance."
-            ),
-
-            html.Li(
-                "Original predictors and encoded features "
-                "represent different levels of feature reduction."
-            )
-
+            html.H3("From 18 candidate features to the 10 the models use", className="part-title"),
+            html.P("Step 1 picks the 10 features in 09. Step 2 checks whether a penalty would drop even "
+                   "more, and Step 3 compares the full and selected sets head to head.", className="mb-0"),
         ]),
+    ], className="part-banner"),
 
-        html.P(
-            "Sources: 10A_enet_full.ipynb and "
-            "10B_enet_selected.ipynb.",
-            className="text-muted"
-        )
+    # Step 1
+    dbc.Row(dbc.Col(section(step_title("1", "Pick the Features (09)"), "sec-1", [
+        html.P("We ran five selection methods on the training data and kept the features most of them agreed on. "
+               "Feature selection trades a little accuracy for a model that is simpler and easier to explain."),
+        dbc.Row([
+            dbc.Col(chart(fig, [
+                "Cross-validated error for no features (baseline), forward selection, our 10 and all 18.",
+                "The 10 recommended features do almost exactly as well as all 18, so the other 8 add little.",
+            ]), lg=6),
+            dbc.Col(table_block("The 10 recommended features", nice_table(features)), lg=6),
+        ], className="g-3"),
+        html.Div("The five selection methods", className="funnel-label mt-3"),
+        dbc.Accordion([
+            dbc.AccordionItem("VIF was used to identify multicollinearity between predictors.",
+                              title="Variance Inflation Factor (VIF)"),
+            dbc.AccordionItem("Forward selection adds predictors that improve cross-validation performance.",
+                              title="Forward Selection"),
+            dbc.AccordionItem("Backward selection removes less useful predictors from the full model.",
+                              title="Backward Selection"),
+            dbc.AccordionItem("RFECV recursively removes features using cross-validation to evaluate performance.",
+                              title="Recursive Feature Elimination"),
+            dbc.AccordionItem(
+                "Lasso uses an L1 penalty to shrink coefficients and identify important predictors. At the "
+                "selected alpha of 0.0002, it retained 39 of 40 encoded columns, so we used how long each "
+                "feature survived along the lasso path instead.",
+                title="Lasso Feature Selection"),
+        ], start_collapsed=True),
+        findings([
+            "Venue popularity was the strongest individual predictor (it explains 17% of the variation in "
+            "log price on its own).",
+            "Artist popularity and fan engagement were important pricing predictors.",
+            "The recommended feature set performed almost the same as all 18 candidates (CV RMSE 0.498 vs. 0.497).",
+            "The recommended linear model explained approximately 24% of the variation in log ticket prices.",
+        ]),
+        html.Small("Source: 09_feature_selection.ipynb. Results are from training-set cross-validation, "
+                   "not final test-set evaluation.", className="text-muted d-block mt-2"),
+    ])), className="g-3 mt-1"),
 
-    ], className="hp-section hp-sec-1 mb-4")
+    # Step 2
+    dbc.Row(dbc.Col(section(step_title("2", "Let a Penalty Drop More (10A)"), "sec-2", [
+        html.P("Ridge, lasso and elastic net shrink regression coefficients, and lasso and elastic net can "
+               "shrink some to exactly zero. Here they run on all 18 candidates, which become 45 columns once "
+               "genre, weekday and the other categories are one-hot encoded."),
+        dbc.Row([
+            stat_card("Total encoded columns", "45", "from 18 candidates", n=5),
+            stat_card("Kept by every model", "35", "the shared core", n=3),
+            stat_card("Dropped by lasso", "10", "set to exactly zero", n=1),
+        ], className="g-3 mb-3"),
+        dbc.Row([
+            dbc.Col(chart(reg_feature_fig, [
+                "How many of the 45 encoded columns each penalty keeps (teal) or drops (coral).",
+                "Ridge never drops a column; lasso and elastic net drop about the same 10.",
+            ]), lg=6),
+            dbc.Col(table_block("Columns kept by each model", nice_table(regularized_features),
+                                "Categorical variables with many levels can have larger combined coefficient "
+                                "magnitudes. These values should not be read as individual predictor effects."),
+                    lg=6),
+        ], className="g-3"),
+        findings([
+            "Ridge retained all 45 encoded features.",
+            "Lasso removed 10 encoded features.",
+            "Elastic Net (l1_ratio 0.75) removed 9 encoded features.",
+            "All the models retained the same 35 encoded features.",
+            "All the models had almost the same CV RMSE (0.4963 to 0.4965), so the penalty type barely mattered.",
+            "Genre had the largest coefficients: Latin and classical/soundtrack shows priced highest and "
+            "metal/punk lowest.",
+        ], per_row=3),
+        html.Small("Source: 10A_enet_full.ipynb (all 18 candidate features, 45 encoded columns). The app's "
+                   "lasso, ridge and elastic net price models use the settings from 10B_enet_selected.ipynb "
+                   "(the 10 recommended features).", className="text-muted d-block mt-2"),
+    ])), className="g-3 mt-1"),
 
-])
+    # Step 3
+    dbc.Row(dbc.Col(section(step_title("3", "Compare Full vs. Selected Sets (10A vs. 10B)"), "sec-3", [
+        html.P("The best penalized model on each set, side by side: the full 18 features with elastic net, "
+               "and the selected 10 with lasso. The question is how much accuracy the smaller set gives up."),
+        dbc.Row([
+            stat_card("Full predictors", "18", "45 encoded columns", n=5),
+            stat_card("Selected predictors", "10", "24 encoded columns", n=2),
+            stat_card("Predictor reduction", "44.4%", "8 of 18 dropped", n=4),
+        ], className="g-3 mb-3"),
+        dbc.Row([
+            dbc.Col(chart(reduction_fig, [
+                "Selection in 09 drops 8 of the 18 original predictors before any model is fit.",
+            ]), lg=6),
+            dbc.Col(chart(retention_fig, [
+                "After encoding, the penalty drops a few more columns on each set (coral).",
+            ]), lg=6),
+        ], className="g-3 mb-3"),
+        dbc.Row([
+            dbc.Col(chart(performance_comparison_fig, [
+                "CV and test error for the two sets. Lower is better.",
+                "The selected set is only 0.001 to 0.002 worse with about half the encoded columns (24 vs. 45).",
+            ]), lg=6),
+            dbc.Col(table_block("Encoded columns set to exactly zero",
+                                nice_table(removed_features_comparison),
+                                "Several weekday and month columns drop out of the full set, in line with 09 "
+                                "leaving those features out."), lg=6),
+        ], className="g-3"),
+        html.Div(table_block("Feature set comparison", nice_table(feature_comparison),
+                             "Lower RMSE indicates better predictive performance. The selected feature set "
+                             "uses fewer predictors."), className="mt-3"),
+        findings([
+            "Feature selection reduced the original predictors from 18 to 10, a reduction of 44.4%.",
+            "Regularization further reduces model complexity by shrinking some coefficients to zero.",
+            "Comparing cross-validation and test RMSE helps evaluate the trade-off between model complexity "
+            "and predictive performance.",
+            "Original predictors and encoded features represent different levels of feature reduction.",
+        ]),
+        html.Small("Sources: 10A_enet_full.ipynb and 10B_enet_selected.ipynb.", className="text-muted d-block mt-2"),
+    ])), className="g-3 mt-1"),
+
+], fluid=True, className="hp-page")

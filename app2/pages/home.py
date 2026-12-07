@@ -11,7 +11,7 @@ N_TRAIN, N_TEST = len(train), len(test)
 _scores = SCORES.set_index("Model")
 BEST_RMSE = _scores.loc[DEFAULT_MODEL, "Test RMSE (log)"]
 BEST_R2 = _scores.loc[DEFAULT_MODEL, "Test R²"]
-BASE_RMSE = _scores.loc["Baseline (predict the average)", "Test RMSE (log)"]
+BASE_RMSE = _scores.loc["Baseline (Predict the Average)", "Test RMSE (log)"]
 
 
 def stat_card(label, value, note=None, n=1):
@@ -47,11 +47,11 @@ def section(title, key, children):
 
 # Models we actually fit: model, notebook, test RMSE (log) or the main result
 methods = [
-    ("Linear regression (OLS)", "11_linear", f"{_scores.loc['Linear (OLS)', 'Test RMSE (log)']:.3f}"),
-    ("Ridge / lasso / elastic net", "10A_enet_full, 10B_enet_selected", f"{_scores.loc['Lasso', 'Test RMSE (log)']:.3f}"),
-    ("KNN regression, Gower distance", "12_knn", f"{_scores.loc['KNN regression', 'Test RMSE (log)']:.3f}"),
-    ("KNN classification (genre)", "13_knn_genre", "29% accuracy vs. 19% baseline"),
-    ("K-means (show types)", "14_kmeans_show_types", "K = 2: big venues / smaller venues"),
+    ("Linear Regression (OLS)", "11_linear", f"{_scores.loc['Linear (OLS)', 'Test RMSE (log)']:.3f}"),
+    ("Ridge / Lasso / Elastic Net", "10A_enet_full, 10B_enet_selected", f"{_scores.loc['Lasso', 'Test RMSE (log)']:.3f}"),
+    ("KNN Regression, Gower Distance", "12_knn", f"{_scores.loc['KNN Regression', 'Test RMSE (log)']:.3f}"),
+    ("KNN Classification (Genre)", "13_knn_genre", "29% accuracy vs. 19% baseline"),
+    ("K-Means (Show Types)", "14_kmeans_show_types", "K = 2: big venues / smaller venues"),
 ]
 
 #Home page layout
