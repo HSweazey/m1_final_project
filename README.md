@@ -39,7 +39,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 ## Notebooks
 
-**`0_data_collection/`** SHANE, FIONA ADD AI DISCLOSURES TO YOUR FILES
+**`0_data_collection/`** FIONA ADD AI DISCLOSURES TO YOUR FILES
 
 - `01_build_music_db.py`: creates the SQLite database `music.db` from the raw Gametime .csv files.
   - *AI Disclosure: Described the data format and uploaded sections of a notebook from Data Pipelines (Prof. Kropko) to mimic how we used SQLITE to write databases.*
@@ -50,12 +50,12 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `04_build_artists_table.ipynb`: adds artist information (popularity, plays per listener, genre tags, years active) from Last.fm and MusicBrainz. Saved API answers in `data/ticketmaster/interim/` are reused, so a rerun only fetches new artists.
   - *AI Disclosure: Assisted with API pull and caching data, as well as creating one singular artist table.*
 - `05_build_venues.ipynb`: adds venue information (location, SeatGeek venue score, upcoming events, capacity, time zone, county income) from SeatGeek and the Census. Saved API answers are in `data/gametime/interim/`; it also writes `data/manual/venue_capacity_manual.csv` so missing capacities can be filled by hand (capacity ended up not being used as a feature).
-  - *AI Disclosure: Assisted with API pull and caching data, as well as creating one singular artist table.*
+  - *AI Disclosure: Assisted with API pull and caching data, as well as creating one singular venue table.*
 
 **`1_data_cleaning_merging/`**
 
 - `06_cleaning_procedure.ipynb`: loads the shows, artists and venues tables from the shared Google Sheet and cleans them one at a time (time zones, venue locations, duplicates). Apart from true duplicate shows, no rows are dropped here.
-  - *AI Disclosure: Helped assess what errors/data issues may occur with saved data prior to cleaning.*
+  - *AI Disclosure: Helped assess what errors/data issues may occur with saved data prior to cleaning. Also assisted with hand-checking the locations of venues SeatGeek could not match, which were stored in a manual override dictionary.*
 - `07_joined_table.ipynb`: joins the three cleaned tables into one row per show, checks that the join added no duplicates, and applies every row filter in one place, with a table of how many shows each removes:
   - US shows only
   - shows whose date doesn't match the snapshot (likely rescheduled)
@@ -63,6 +63,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
   - shows with fewer than 3 listings
   - extreme prices (above Q3 + 1.5 IQR on log price) and reseller placeholder prices
   - shows with no Last.fm popularity, artists below the low-popularity IQR fence (about 1,460 listeners), and artists under 10,000 listeners with no Last.fm tags (usually a wrong Last.fm match)
+  - *AI Disclosure: Assisted with debugging.*
 
   This leaves 13,373 shows.
 - `08_run_eda.py`: writes an automatic HTML EDA report for any CSV or SQLite file (a side tool, not a pipeline step). Reports go in `reports/eda/`.
@@ -71,6 +72,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
   - **Features:** 18 candidates known on the snapshot day, e.g. `log_listeners`, `log_plays_per_listener`, `log_venue_listings`, `log_listings_vs_venue`, `sg_venue_score`, `genre` (Last.fm tags collapsed into 11 groups), `time_of_day`, `weekday`, `region`, `is_vegas`. Columns computed over days after the snapshot (e.g. `max_listings`, `n_priced_days`) are left out to avoid leakage.
   - **Selection:** VIF, forward and backward selection, RFECV and lasso each "vote" for features; the top `N_FEATURES` by votes (ties broken by R² alone) become `FINAL_FEATURES`. Also checks interaction terms (nested F-tests) and outliers / high-leverage points.
   - **Saves** `model_table_all.csv` (all candidates) and `model_table_selected.csv` (only `FINAL_FEATURES`), both with the `split` and `fold` columns.
+  - *AI Disclosure: Assisted with exploring interaction terms and comparing the selected features from different models in one place. Also wrote the code to save a consistent train/test and cv-fold that was used to train all models on for consistency.*
 
 **`2_model_creation/`**
 
@@ -79,8 +81,11 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `11_linear.ipynb`: OLS on log price for three feature sets (all candidates, the 09 selection, and the features the elastic net kept), with coefficients read as % effects on price, VIF checks and residual plots.
   - **AI Disclosure: Had claude help in adjusting code from class to work with the project and how to adapt it to fit to this project. Also used to troubleshoot and debug code*
 - `12_knn.ipynb`: KNN regression. Compares standardized KNN with KNN on Gower distance, and tunes `k` and a single weight for the categorical/binary features.
+- *AI Disclosure: Used Claude to help adapt class code from KNN into a numeric predictor, especially with using Gower Distance on our selected features. All code with heavy AI usage is marked in its cell.*
 - `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
+- *AI Disclosure: Asked AI to help adapt the KNN regression setup from class into a KNN classifier. All code with heavy AI usage is marked in its cell.*
 - `14_kmeans_show_types.ipynb`: K-means on the numeric show traits (price left out) to look for natural "types" of shows, then compares how the types price.
+- *AI Disclosure: Used Claude to help adapt part of the the K-means code from class and deal with error messages. All code with heavy AI usage is marked in its cell.*
 
 **`app2/`**
 
