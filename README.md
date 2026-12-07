@@ -7,6 +7,8 @@ artist (Last.fm / MusicBrainz) and venue (SeatGeek / Census) information.
 venue, the date and time, and how many tickets are listed), how well can we predict
 a show's median resale price, and what drives it?
 
+**Presentation:** Linked [here](https://docs.google.com/presentation/d/1Xsnr4JmObrfOR1MYL_BO_MucdQxMYDwrMlymbtJAna8/edit?usp=sharing)
+
 ## Pipeline (run in this order)
 
 
