@@ -18,12 +18,6 @@ a show's median resale price, and what drives it?
 
 The app's data is already in `app2/app_data/`, so you don't need to run any notebooks first. Requires Python 3 and git.
 
-```bash
-git clone https://github.com/HSweazey/m1_final_project.git
-cd m1_final_project/app2
-pip install -r requirements.txt
-python app.py
-
 **Note about data:** We used the Gametime dataset from rebrowser.net and saved it on a shared Google Drive. Although we have access, the files are much too large for Github, and were given to us for academic research, and thus are not publically accessible. To see or access this data, please email us so we can figure out how to get it to you!  
 
 ## Pipeline (run in this order)
@@ -56,7 +50,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 ## Notebooks
 
-**`0_data_collection/`** FIONA ADD AI DISCLOSURES TO YOUR FILES
+**`0_data_collection/`**
 
 - `01_build_music_db.py`: creates the SQLite database `music.db` from the raw Gametime .csv files.
   - *AI Disclosure: Described the data format and uploaded sections of a notebook from Data Pipelines (Prof. Kropko) to mimic how we used SQLITE to write databases.*
@@ -89,7 +83,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
   - **Features:** 18 candidates known on the snapshot day, e.g. `log_listeners`, `log_plays_per_listener`, `log_venue_listings`, `log_listings_vs_venue`, `sg_venue_score`, `genre` (Last.fm tags collapsed into 11 groups), `time_of_day`, `weekday`, `region`, `is_vegas`. Columns computed over days after the snapshot (e.g. `max_listings`, `n_priced_days`) are left out to avoid leakage.
   - **Selection:** VIF, forward and backward selection, RFECV and lasso each "vote" for features; the top `N_FEATURES` by votes (ties broken by R² alone) become `FINAL_FEATURES`. Also checks interaction terms (nested F-tests) and outliers / high-leverage points.
   - **Saves** `model_table_all.csv` (all candidates) and `model_table_selected.csv` (only `FINAL_FEATURES`), both with the `split` and `fold` columns.
-  - *AI Disclosure: Assisted with exploring interaction terms and comparing the selected features from different models in one place. Also wrote the code to save a consistent train/test and cv-fold that was used to train all models on for consistency.*
+  - *AI Disclosure: Assisted with exploring interaction terms and dynamically comparing the selected features from different models. Also wrote the code to save a consistent train/test and cv-fold that was used to train all models on for consistency.*
 
 **`2_model_creation/`**
 
