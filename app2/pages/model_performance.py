@@ -133,7 +133,7 @@ layout = dbc.Container([
                                 f"Features: {', '.join(FEATURES)}."), lg=6),
         ], className="g-3"),
         findings([
-            f"KNN regression is the best price model: test R² {best['Test R²']:.3f} vs {ols['Test R²']:.3f} for "
+            f"KNN Regression is the best price model: test R² {best['Test R²']:.3f} vs {ols['Test R²']:.3f} for "
             "OLS. It can use combinations of features (for example a popular artist at a small, high-scoring "
             "venue), while the linear models add up one fixed effect per feature.",
             f"The gain is real but small in dollars: MAE ${best['Test MAE ($)']:.0f} vs ${ols['Test MAE ($)']:.0f} "
