@@ -9,6 +9,23 @@ a show's median resale price, and what drives it?
 
 **Presentation:** Linked [here](https://docs.google.com/presentation/d/1Xsnr4JmObrfOR1MYL_BO_MucdQxMYDwrMlymbtJAna8/edit?usp=sharing)
 
+## App
+
+**Live app:** https://m1-final-project.onrender.com/
+(Hosted on Render's free tier. If it has been idle, the first load can take about a minute while it wakes up.)
+
+### Run the app locally
+
+The app's data is already in `app2/app_data/`, so you don't need to run any notebooks first. Requires Python 3 and git.
+
+```bash
+git clone https://github.com/HSweazey/m1_final_project.git
+cd m1_final_project/app2
+pip install -r requirements.txt
+python app.py
+
+**Note about data:** We used the Gametime dataset from rebrowser.net and saved it on a shared Google Drive. Although we have access, the files are much too large for Github, and were given to us for academic research, and thus are not publically accessible. To see or access this data, please email us so we can figure out how to get it to you!  
+
 ## Pipeline (run in this order)
 
 
