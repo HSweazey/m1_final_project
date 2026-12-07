@@ -60,81 +60,159 @@ layout = dbc.Container([
 
     html.Hr(),
 
-    html.H3(f"Best model: {DEFAULT_MODEL} (the app's default)"),
+    html.H3(f"Best model: {DEFAULT_MODEL}"),
 
+    # Summary cards
     dbc.Row([
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"{best['Test RMSE (log)']:.3f}"),
-            html.P(f"Test RMSE (log price); OLS {ols['Test RMSE (log)']:.3f}")
-        ])), md=3),
 
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"{best['Test R²']:.3f}"),
-            html.P(f"Test R²; OLS {ols['Test R²']:.3f}")
-        ])), md=3),
+        dbc.Col(html.Div([
+            html.Div("Test RMSE (Log Price)", className="tile-label"),
+            html.Div(f"{best['Test RMSE (log)']:.3f}", className="tile-value"),
+            html.Div(f"OLS: {ols['Test RMSE (log)']:.3f}", className="tile-note")
+        ], className="stat-tile tile-1"), md=3),
 
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"${best['Test MAE ($)']:.2f}"),
-            html.P(f"Test MAE per show; OLS ${ols['Test MAE ($)']:.2f}")
-        ])), md=3),
+        dbc.Col(html.Div([
+            html.Div("Test R²", className="tile-label"),
+            html.Div(f"{best['Test R²']:.3f}", className="tile-value"),
+            html.Div(f"OLS: {ols['Test R²']:.3f}", className="tile-note")
+        ], className="stat-tile tile-2"), md=3),
 
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"{len(test):,}"),
-            html.P("Test shows")
-        ])), md=3)
-    ], className="mb-4"),
+        dbc.Col(html.Div([
+            html.Div("Test MAE", className="tile-label"),
+            html.Div(f"${best['Test MAE ($)']:.2f}", className="tile-value"),
+            html.Div(f"OLS: ${ols['Test MAE ($)']:.2f}", className="tile-note")
+        ], className="stat-tile tile-3"), md=3),
 
-    dbc.Row([
-        dbc.Col(dcc.Graph(figure=rmse_fig), md=6),
-        dbc.Col(dcc.Graph(figure=r2_fig), md=6)
-    ]),
+        dbc.Col(html.Div([
+            html.Div("Test Shows", className="tile-label"),
+            html.Div(f"{len(test):,}", className="tile-value")
+        ], className="stat-tile tile-4"), md=3)
 
-    dbc.Table.from_dataframe(
-        table,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
+    ], className="g-3 mt-1 mb-4"),
+
+    html.P(
+        f"KNN regression achieved the best test performance, "
+        f"with an average absolute prediction error of "
+        f"${best['Test MAE ($)']:.2f}.",
+        className="text-muted"
     ),
 
-    html.H4("Key Findings"),
+    # Model performance graphs
+    html.Section([
 
-    html.Ul([
-        html.Li(
-            f"KNN regression is the best price model: test R² {best['Test R²']:.3f} "
-            f"vs {ols['Test R²']:.3f} for OLS. It can use combinations of features "
-            "(for example a popular artist at a small, high-scoring venue), while "
-            "the linear models add up one fixed effect per feature."
+        html.H3(
+            "Model Performance Comparison",
+            className="hp-section-title"
         ),
-        html.Li(
-            f"The gain is real but small in dollars: MAE ${best['Test MAE ($)']:.0f} "
-            f"vs ${ols['Test MAE ($)']:.0f} per show."
-        ),
-        html.Li(
-            "Lasso, ridge and elastic net land on top of OLS (test R² "
-            f"{linear_family['Test R²'].min():.3f} to {linear_family['Test R²'].max():.3f}). "
-            "With about 10,700 training shows and only 10 features the linear model "
-            "isn't overfitting, so the best penalty is tiny: regularization doesn't "
-            "help here."
-        ),
-        html.Li(
-            "Every model squeezes prices toward the middle: cheap shows are "
-            "predicted too high and the most expensive ones too low."
-        ),
-        html.Li(
-            "Predictions are typical (median-like) prices, because every model "
-            "predicts log price."
-        ),
-    ]),
 
-    html.Small(
-        "Sources: 10B_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
-        f"Features: {', '.join(FEATURES)}."
-    ),
+        dbc.Row([
 
-    html.Hr(),
+            dbc.Col(html.Div([
 
-    html.H3("Other models (not price predictions)"),
+                dcc.Graph(figure=rmse_fig),
+
+                html.P(
+                    "KNN regression achieved the lowest test RMSE, "
+                    "indicating better predictive performance.",
+                    className="chart-note"
+                )
+
+            ], className="chart-block h-100"), md=6),
+
+            dbc.Col(html.Div([
+
+                dcc.Graph(figure=r2_fig),
+
+                html.P(
+                    f"KNN regression explains {best['Test R²']:.1%} "
+                    "of the variation in log ticket prices.",
+                    className="chart-note"
+                )
+
+            ], className="chart-block h-100"), md=6)
+
+        ], className="g-3")
+
+    ], className="hp-section hp-sec-2 mb-4"),
+
+     # Model comparison table
+    html.Section([
+
+        html.H3(
+            "Model Comparison Table",
+            className="hp-section-title"
+        ),
+
+        html.Div([
+
+            dbc.Table.from_dataframe(
+                table,
+                striped=True,
+                bordered=True,
+                hover=True,
+                responsive=True
+            )
+
+        ], className="scroll-table"),
+
+        html.P(
+            "All five prediction models outperform the baseline, "
+            "with KNN achieving the best overall performance.",
+            className="chart-note"
+        )
+
+    ], className="hp-section hp-sec-3 mb-4"),
+
+     # Key findings section
+    html.Section([
+
+        html.H3(
+            "Key Findings",
+            className="hp-section-title"
+        ),
+
+        html.Ul([
+            html.Li(
+                f"KNN regression is the best price model: test R² {best['Test R²']:.3f} "
+                f"vs {ols['Test R²']:.3f} for OLS. It can use combinations of features "
+                "(for example a popular artist at a small, high-scoring venue), while "
+                "the linear models add up one fixed effect per feature."
+            ),
+            html.Li(
+                f"The gain is real but small in dollars: MAE ${best['Test MAE ($)']:.0f} "
+                f"vs ${ols['Test MAE ($)']:.0f} per show."
+            ),
+            html.Li(
+                "Lasso, ridge and elastic net land on top of OLS (test R² "
+                f"{linear_family['Test R²'].min():.3f} to {linear_family['Test R²'].max():.3f}). "
+                "With about 10,700 training shows and only 10 features the linear model "
+                "isn't overfitting, so the best penalty is tiny: regularization doesn't "
+                "help here."
+            ),
+            html.Li(
+                "Every model squeezes prices toward the middle: cheap shows are "
+                "predicted too high and the most expensive ones too low."
+            ),
+            html.Li(
+                "Predictions are typical (median-like) prices, because every model "
+                "predicts log price."
+            ),
+        ]),
+
+        html.Small(
+            "Sources: 10B_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
+            f"Features: {', '.join(FEATURES)}."
+        ),
+
+    ], className="hp-section hp-sec-4 mb-4"),
+    
+    # Other models section
+    html.Section([
+
+        html.H3(
+            "Other Models (Not Price Predictions)",
+            className="hp-section-title"
+        ),
 
     html.Ul([
         html.Li(
@@ -150,7 +228,9 @@ layout = dbc.Container([
             "less popular artists (median $95). The type alone explains about "
             "14% of log price, even though price wasn't used to make the groups."
         ),
-    ]),
+        ]),
+
+    ], className="hp-section hp-sec-5 mb-4"),
 
 ], fluid=True)
 
@@ -173,23 +253,32 @@ dollar_error_fig.update_layout(
 # Display dollar prediction error
 layout.children.extend([
 
-    html.Hr(),
+    html.Section([
 
-    html.H3("Dollar Prediction Error"),
+        html.H3(
+            "Dollar Prediction Error",
+            className="hp-section-title"
+        ),
 
-    html.P(
-        "Mean absolute error (MAE) measures how far "
-        "predicted ticket prices are from actual prices "
-        "on average, in dollars."
-    ),
+        html.P(
+            "Mean absolute error (MAE) measures how far "
+            "predicted ticket prices are from actual prices "
+            "on average, in dollars."
+        ),
 
-    dcc.Graph(figure=dollar_error_fig),
+        html.Div([
 
-    html.P(
-        "Lower MAE indicates more accurate predictions "
-        "in dollar terms.",
-        className="text-muted"
-    )
+            dcc.Graph(figure=dollar_error_fig),
+
+            html.P(
+                f"KNN regression has the lowest mean absolute "
+                f"error of ${best['Test MAE ($)']:.2f} per concert.",
+                className="chart-note"
+            )
+
+        ], className="chart-block")
+
+    ], className="hp-section hp-sec-1 mb-4")
 
 ])
 
@@ -221,24 +310,42 @@ knn_config = pd.DataFrame({
 # Display KNN configuration
 layout.children.extend([
 
-    html.Hr(),
+    html.Section([
 
-    html.H3("K-Nearest Neighbors (KNN)"),
+        html.H3(
+            "K-Nearest Neighbors (KNN)",
+            className="hp-section-title"
+        ),
 
-    html.P(
-        "KNN estimates ticket prices using similar "
-        "historical concerts."
-    ),
+        html.P(
+            "KNN estimates ticket prices using similar "
+            "historical concerts."
+        ),
 
-    html.H4("Final Model Configuration"),
+        html.H4(
+            "Final Model Configuration",
+            className="sub-label"
+        ),
 
-    dbc.Table.from_dataframe(
-        knn_config,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    )
+        html.Div([
+
+            dbc.Table.from_dataframe(
+                knn_config,
+                striped=True,
+                bordered=True,
+                hover=True,
+                responsive=True
+            )
+
+        ], className="scroll-table"),
+
+        html.P(
+            "The final KNN model uses weighted Gower distance "
+            "and 25 nearest neighbors across 10 selected predictors.",
+            className="chart-note"
+        )
+
+    ], className="hp-section hp-sec-2 mb-4")
 
 ])
 
@@ -293,62 +400,84 @@ knn_cv_fig.update_layout(
 # Display KNN distance method comparison
 layout.children.extend([
 
-    html.H4("Distance Method Comparison"),
+    html.Section([
 
-    html.P(
-        "Three distance methods were evaluated using "
-        "both the full and selected feature sets."
-    ),
+        html.H3(
+            "Distance Method Comparison",
+            className="hp-section-title"
+        ),
 
-    dcc.Graph(figure=knn_cv_fig),
+        html.P(
+            "Three distance methods were evaluated using "
+            "both the full and selected feature sets."
+        ),
 
-    dbc.Table.from_dataframe(
-        knn_results.round(4),
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    ),
+        html.Div([
 
-    html.P(
-        "Lower CV RMSE indicates better predictive "
-        "performance during cross-validation.",
-        className="text-muted"
-    )
+            dcc.Graph(figure=knn_cv_fig),
+
+            html.P(
+                "Lower CV RMSE indicates better predictive "
+                "performance during cross-validation.",
+                className="chart-note"
+            )
+
+        ], className="chart-block mb-3"),
+
+        html.Div([
+
+            dbc.Table.from_dataframe(
+                knn_results.round(4),
+                striped=True,
+                bordered=True,
+                hover=True,
+                responsive=True
+            )
+
+        ], className="scroll-table")
+
+    ], className="hp-section hp-sec-3 mb-4")
 
 ])
 
 # KNN key findings
 layout.children.extend([
 
-    html.H4("Key Findings: KNN"),
+    html.Section([
 
-    html.Ul([
-
-        html.Li(
-            "Weighted Gower achieved better cross-validation "
-            "performance than standardized and equal-weight Gower."
+        html.H3(
+            "Key Findings: KNN",
+            className="hp-section-title"
         ),
 
-        html.Li(
-            "The selected 10 predictors performed slightly "
-            "better than the full 18 predictors."
-        ),
+        html.Ul([
 
-        html.Li(
-            "The final KNN model uses 25 neighbors and "
-            "reduces categorical and binary feature weights to 0.1."
-        ),
+            html.Li(
+                "Weighted Gower achieved better cross-validation "
+                "performance than standardized and equal-weight Gower."
+            ),
 
-        html.Li(
-            "KNN captures nonlinear relationships between "
-            "concert characteristics and ticket prices."
+            html.Li(
+                "The selected 10 predictors performed slightly "
+                "better than the full 18 predictors."
+            ),
+
+            html.Li(
+                "The final KNN model uses 25 neighbors and "
+                "reduces categorical and binary feature weights to 0.1."
+            ),
+
+            html.Li(
+                "KNN captures nonlinear relationships between "
+                "concert characteristics and ticket prices."
+            )
+
+        ]),
+
+        html.Small(
+            "Sources: 12_knn.ipynb and price_models.py."
         )
 
-    ]),
-
-    html.Small(
-        "Sources: 12_knn.ipynb and price_models.py."
-    )
+    ], className="hp-section hp-sec-4 mb-4")
 
 ])

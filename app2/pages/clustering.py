@@ -72,8 +72,8 @@ TYPE_ORDER = [
 ]
 
 TYPE_COLORS = {
-    TYPE_ORDER[0]: "#E57100",
-    TYPE_ORDER[1]: "#3E6FB0"
+    TYPE_ORDER[0]: "#f2836b",
+    TYPE_ORDER[1]: "#18a3bf"
 }
 
 # 1. Cluster size distribution
@@ -220,70 +220,158 @@ layout = dbc.Container([
         "without using ticket prices."
     ),
 
+    # Concert type distribution and scatterplot
     dbc.Row([
+
         dbc.Col([
-            dcc.Graph(figure=size_fig),
-            html.P(
-                "This chart shows the number and percentage "
-                "of concerts assigned to each cluster."
-            )
+
+            html.Section([
+
+                html.H3(
+                    "Concert Type Distribution",
+                    className="hp-section-title"
+                ),
+
+                html.Div([
+
+                    dcc.Graph(figure=size_fig),
+
+                    html.P(
+                        "This chart shows the number and percentage "
+                        "of concerts assigned to each cluster.",
+                        className="chart-note"
+                    )
+
+                ], className="chart-block")
+
+            ], className="hp-section hp-sec-1")
+
         ], md=5),
 
         dbc.Col([
-            dcc.Graph(figure=scatter_fig),
-            html.P(
-                "This scatterplot illustrates how concerts are "
-                "grouped based on typical venue resale listings "
-                "and artist popularity."
-            )
-        ], md=7)
-    ], className="mb-4"),
 
-    dbc.Row([
-        dbc.Col([
+            html.Section([
+
+                html.H3(
+                    "Concert Cluster Scatterplot",
+                    className="hp-section-title"
+                ),
+
+                html.Div([
+
+                    dcc.Graph(figure=scatter_fig),
+
+                    html.P(
+                        "This scatterplot illustrates how concerts are "
+                        "grouped based on typical venue resale listings "
+                        "and artist popularity.",
+                        className="chart-note"
+                    )
+
+                ], className="chart-block")
+
+            ], className="hp-section hp-sec-2")
+
+        ], md=7)
+
+    ], className="g-3 mb-4"),
+
+    # Ticket price distribution
+    html.Section([
+
+        html.H3(
+            "Ticket Price Distribution",
+            className="hp-section-title"
+        ),
+
+        html.Div([
+
             dcc.Graph(figure=price_fig),
+
             html.P(
                 "This boxplot compares the distribution of "
-                "median resale ticket prices across the two clusters."
+                "median resale ticket prices across the two clusters.",
+                className="chart-note"
             )
-        ], md=12)
-    ], className="mb-4"),
 
-    html.H4("Cluster Characteristics"),
+        ], className="chart-block")
 
-    dbc.Table.from_dataframe(
-        summary,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    ),
+    ], className="hp-section hp-sec-3 mb-4"),
 
-    html.P(
-        "This table summarizes the key characteristics of each "
-        "cluster, including ticket prices, venue characteristics, "
-        "and artist popularity."
-    ),
+    # Cluster characteristics table
+    html.Section([
 
-    html.H4("Selecting the Number of Clusters"),
+        html.H3(
+            "Cluster Characteristics",
+            className="hp-section-title"
+        ),
 
-    dbc.Row([
-        dbc.Col([
-            dcc.Graph(figure=elbow_fig),
-            html.P(
-                "This graph helps identify an appropriate number "
-                "of clusters by examining the decrease in WCSS."
+        html.Div([
+
+            dbc.Table.from_dataframe(
+                summary,
+                striped=True,
+                bordered=True,
+                hover=True,
+                responsive=True
             )
-        ], md=6),
 
-        dbc.Col([
-            dcc.Graph(figure=silhouette_fig),
-            html.P(
-                "This graph evaluates how well concerts fit "
-                "within their assigned clusters and how distinct "
-                "the clusters are from one another."
-            )
-        ], md=6)
-    ], className="mb-4")
+        ], className="scroll-table"),
+
+        html.P(
+            "This table summarizes the key characteristics of each "
+            "cluster, including ticket prices, venue characteristics, "
+            "and artist popularity.",
+            className="chart-note"
+        )
+
+    ], className="hp-section hp-sec-4 mb-4"),
+
+    # Selecting the number of clusters
+    html.Section([
+
+        html.H3(
+            "Selecting the Number of Clusters",
+            className="hp-section-title"
+        ),
+
+        dbc.Row([
+
+            dbc.Col([
+
+                html.Div([
+
+                    dcc.Graph(figure=elbow_fig),
+
+                    html.P(
+                        "This graph helps identify an appropriate number "
+                        "of clusters by examining the decrease in WCSS.",
+                        className="chart-note"
+                    )
+
+                ], className="chart-block")
+
+            ], md=6),
+
+            dbc.Col([
+
+                html.Div([
+
+                    dcc.Graph(figure=silhouette_fig),
+
+                    html.P(
+                        "This graph evaluates how well concerts fit "
+                        "within their assigned clusters and how distinct "
+                        "the clusters are from one another.",
+                        className="chart-note"
+                    )
+
+                ], className="chart-block")
+
+            ], md=6)
+
+        ], className="g-3")
+
+    ], className="hp-section hp-sec-5 mb-4")
 
 ], fluid=True)

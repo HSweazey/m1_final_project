@@ -17,64 +17,97 @@ layout = dbc.Container([
         "of the page."
     ),
 
-    html.Hr(),
+    # Actual vs. predicted prices section
+    html.Section([
 
-    dcc.Graph(id="ou-scatter"),
+        html.H3(
+            "Actual vs. Predicted Prices",
+            className="hp-section-title"
+        ),
 
-    html.P(
-        "Points above the reference line have actual "
-        "prices higher than predicted. Points below "
-        "the line have prices lower than predicted."
-    ),
+        html.Div([
 
-    html.Hr(),
+            dcc.Graph(id="ou-scatter"),
 
-    html.H3("Explore Concert Price Differences"),
-
-    dbc.Row([
-
-        dbc.Col([
-
-            html.Label("Price Category"),
-
-            dcc.Dropdown(
-                id="price-category",
-                options=[
-                    "Overpriced",
-                    "Underpriced"
-                ],
-                value="Overpriced",
-                clearable=False,
-                style={"color": "black"}
+            html.P(
+                "Points above the reference line have actual "
+                "prices higher than predicted. Points below "
+                "the line have prices lower than predicted.",
+                className="chart-note"
             )
 
-        ], md=6),
+        ], className="chart-block")
 
-        dbc.Col([
+    ], className="hp-section hp-sec-1 mb-4"),
 
-            html.Label("Number of Concerts"),
+       # Interactive filters and ranking table
+    html.Section([
 
-            dcc.Dropdown(
-                id="number-shows",
-                options=[10, 20, 50, 100],
-                value=10,
-                clearable=False,
-                style={"color": "black"}
-            )
+        html.H3(
+            "Explore Concert Price Differences",
+            className="hp-section-title"
+        ),
 
-        ], md=6)
+        dbc.Row([
 
-    ]),
+            dbc.Col([
 
-    html.Br(),
+                html.Label(
+                    "Price Category",
+                    className="input-label"
+                ),
 
-    html.Div(id="price-ranking-table"),
+                dcc.Dropdown(
+                    id="price-category",
+                    options=[
+                        "Overpriced",
+                        "Underpriced"
+                    ],
+                    value="Overpriced",
+                    clearable=False,
+                    style={"color": "black"}
+                )
 
-    html.Small(
-        "Source: held-out test predictions. "
-        "Overpriced and underpriced are relative "
-        "to model estimates."
-    )
+            ], md=6),
+
+            dbc.Col([
+
+                html.Label(
+                    "Number of Concerts",
+                    className="input-label"
+                ),
+
+                dcc.Dropdown(
+                    id="number-shows",
+                    options=[10, 20, 50, 100],
+                    value=10,
+                    clearable=False,
+                    style={"color": "black"}
+                )
+
+            ], md=6)
+
+        ], className="g-3 mb-4"),
+
+        html.Div(
+            id="price-ranking-table",
+            className="scroll-table"
+        ),
+
+        html.P(
+            "This table ranks concerts by the percentage difference "
+            "between actual and predicted ticket prices.",
+            className="chart-note"
+        ),
+
+        html.Small(
+            "Source: held-out test predictions. "
+            "Overpriced and underpriced are relative "
+            "to model estimates.",
+            className="text-muted"
+        )
+
+    ], className="hp-section hp-sec-2 mb-4"),
 
 ], fluid=True)
 
@@ -164,16 +197,28 @@ def update_table(category, number, model_name):
 # Price difference summary section
 layout.children.extend([
 
-    html.Hr(),
+    html.Section([
 
-    html.H3("Price Difference Summary"),
+        html.H3(
+            "Price Difference Summary",
+            className="hp-section-title"
+        ),
 
-    html.P(
-        "Explore overall pricing differences across "
-        "all held-out test concerts."
-    ),
+        html.P(
+            "Explore overall pricing differences across "
+            "all held-out test concerts."
+        ),
 
-    html.Div(id="ou-summary-cards")
+        html.Div(id="ou-summary-cards"),
+
+        html.P(
+            "These summary cards show how frequently actual "
+            "ticket prices differ from model predictions "
+            "and the average magnitude of those differences.",
+            className="chart-note mt-3"
+        )
+
+    ], className="hp-section hp-sec-3 mb-4")
 
 ])
 
@@ -204,38 +249,58 @@ def update_summary_cards(model_name):
     return dbc.Row([
 
         dbc.Col(
-            dbc.Card(
-                dbc.CardBody([
-                    html.H6(label),
-                    html.H3(value)
-                ])
-            ),
+
+            html.Div([
+
+                html.Div(label, className="tile-label"),
+
+                html.Div(value, className="tile-value")
+
+            ], className=f"stat-tile tile-{i + 1}"),
+
             md=3
+
         )
 
-        for label, value in summaries
+        for i, (label, value) in enumerate(summaries)
 
     ], className="g-3")
 
 # Top concert price differences section
 layout.children.extend([
 
-    html.Hr(),
+    html.Section([
 
-    html.H3("Top Concert Price Differences"),
+        html.H3(
+            "Top Concert Price Differences",
+            className="hp-section-title"
+        ),
 
-    html.P(
-        "Visualize the concerts with the largest "
-        "price differences based on the selected category."
-    ),
+        html.P(
+            "Visualize the concerts with the largest "
+            "price differences based on the selected category."
+        ),
 
-    dcc.Graph(id="ou-top-concerts"),
+        html.Div([
 
-    html.Small(
-        "This chart uses the price category and number "
-        "of concerts selected above.",
-        className="text-muted"
-    )
+            dcc.Graph(id="ou-top-concerts"),
+
+            html.P(
+                "Positive percentages indicate concerts priced above "
+                "model predictions, while negative percentages indicate "
+                "concerts priced below model predictions.",
+                className="chart-note"
+            )
+
+        ], className="chart-block mb-3"),
+
+        html.Small(
+            "This chart uses the price category and number "
+            "of concerts selected above.",
+            className="text-muted"
+        )
+
+    ], className="hp-section hp-sec-4 mb-4")
 
 ])
 
