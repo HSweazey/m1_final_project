@@ -149,7 +149,6 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 - `shows.csv`: contains concert-level information used throughout the dashboard.
 
-SHANE DOUBLE CHECK NUMBERS
 
 - **Target:** `log_price`, the log of the show's median resale price about 14 days before the show. RMSE is on the log scale: an RMSE of 0.5 means a typical prediction is off by a factor of about e^0.5 ≈ 1.65.
 - **Split by artist:** about 20% of shows are held out as a test set, and every show by one artist is in either train or test, never both, so test scores reflect artists the model has never seen. The split is stratified by artist popularity (`StratifiedGroupKFold`).
@@ -299,7 +298,6 @@ and commit `app2/app_data/`.
 
 
 ## The Data
-FIONA AND SHANE DOUBLE CHECK DATA SUMMARY AND ACCESS
 
 ### Gametime
 
@@ -386,8 +384,6 @@ The table below shows how many shows each step removes (with the number script i
 
 **Fixing the tables (script 06)**
 
-SHANE DO THIS SECTION
-
 - **Venue locations:** SeatGeek didn't match 591 venues (about a quarter of shows), so they had no country, state or time zone. 372 were filled from SeatGeek-matched venues in the same city, but only when all of those venues agreed. The other 222, plus city names shared by several places (Portland OR / ME, Columbia MO / SC), were checked by hand (**with help from AI**) and stored in a dictionary that overrides the same-city guess; it corrected 43 guesses. In the end 75% of shows have a SeatGeek location, 16% a same-city one, 9% a hand-checked one, and 194 shows (13 venues) are still unknown. `location_source` records which.
 - **Time zones:** Gametime gives start times in UTC, and `03_build_shows.ipynb` used a rough UTC − 6 hours. We first confirmed the times really are UTC (Eastern shows peak about 3 hours earlier in UTC than Pacific shows), replaced 9 SeatGeek time zones that didn't fit the venue's state, then converted every show to its venue's local time and rebuilt weekday, weekend, month and hour. This changed the hour for most shows and the weekday for 266. 170 shows with no time zone keep the rough estimate.
 - **Duplicate venues and artists:** venue keys that matched the same SeatGeek venue (4) and artist keys that matched the same Last.fm artist (35, for example "A.J. Croce" and "AJ Croce") were merged into the key with the most shows. This keeps one artist from landing in both train and test under two names.
@@ -411,9 +407,8 @@ SHANE DO THIS SECTION
 
 **Missing values and leakage (09)**
 
-SHANE CHECK THIS SECTION
-
 - `artist_country`, `year_formed` and `years_active` are 86-88% missing and aren't used.
 - SeatGeek venue score, upcoming events and county income are missing for about 21% of shows (unmatched venues). They're filled with the training median so nothing leaks from the test set, and `sg_unmatched` flags those venues.
 - Columns computed over the whole time Gametime tracked a show (`max_listings`, `n_priced_days`, `median_max_listings`) include days after the snapshot, so they're left out to avoid leakage.
-- We flags 89 outliers, 754 high-leverage and 588 influential shows, but keep them all. Dropping shows just because the model fits them badly wouldn't make sense.
+- We flag 89 outliers, 754 high-leverage and 588 influential shows, but keep them all. Dropping shows just because the model fits them badly wouldn't make sense.
+
