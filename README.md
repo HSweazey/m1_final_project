@@ -76,6 +76,11 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `13_knn_genre.ipynb`: KNN classification of a show's genre from its other traits and its price, to see whether genre carries information the other features don't.
 - `14_kmeans_show_types.ipynb`: K-means on the numeric show traits (price left out) to look for natural "types" of shows, then compares how the types price.
 
+**`app2/`**
+— Interactive Dash application for exploring concert data, predicting resale ticket prices, and presenting model results.
+
+AI Disclosure: Used AI to assist with organizing the dashboard layout, formatting visualizations, styling interactive components, and maintaining a consistent design across pages. Referenced Chapter 12 of Prof. Kropko's Surfing the Data Pipeline as a guide for developing the Dash application.
+
 ## Modeling setup 
 
 SHANE DOUBLE CHECK NUMBERS
