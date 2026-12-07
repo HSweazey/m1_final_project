@@ -189,42 +189,50 @@ The dashboard in `app2/` runs from a fresh clone; it doesn't need the gitignored
 Open your terminal and run:
 
 ```bash
-git clone <GitHub repository URL>
+git clone https://github.com/HSweazey/m1_final_project.git
 cd m1_final_project
 ```
 
 ### 2. Download the Required Data Files
 
-Make sure the following four files are downloaded:
+Make sure the following four files are downloaded: files are all located inside the `app_data/` folder 
 
-- `joined_table.csv`
-- `model_table_all.csv`
+- `kmeans_shows_types.csv`
+- `shows.csv`
 - `model_table_selected.csv`
-- `price_history.parquet`
+- `price_by_days.csv`
 
-Place all four files inside the `app_data/` folder.
+### 2. Verify the Required Data Files
+
+The required data files are included in the `app2/app_data/`
+folder. No additional downloads are required.
 
 Your project structure should look like this:
 
 ```text
 m1_final_project/
 ├── app2/
+│   ├── app_data/
+│   │   ├── kmeans_show_types.csv
+│   │   ├── shows.csv
+│   │   ├── model_table_selected.csv
+│   │   └── price_by_days.csv
+│   ├── assets/
+│   ├── pages/
 │   ├── app.py
+│   ├── build_app_data.py
+│   ├── components.py
+│   ├── price_models.py
 │   ├── requirements.txt
-│   └── pages/
-├── app_data/
-│   ├── joined_table.csv
-│   ├── model_table_all.csv
-│   ├── model_table_selected.csv
-│   └── price_history.parquet
+│   └── theme.py
 └── README.md
 ```
 
 ### 3. Create a Virtual Environment
 
 ```bash
-conda create -n pricing_the_pit python=3.11 -y
-conda activate pricing_the_pit
+conda create -n musical_chairs python=3.11 -y
+conda activate musical_chairs
 ```
 
 ### 4. Install the Required Packages
@@ -255,8 +263,6 @@ http://127.0.0.1:8051
 - Over/Underpriced Shows
 - Concert Clustering
 
-Tabs: Home, Explore Data, Simulation, Feature Selection, Model Performance, Fair Price
-Estimator, When to Buy and Over/Underpriced Shows.
 
 The app reads small committed files in `app2/app_data/`. A **Price model** picker at the top
 (KNN regression by default, the best model; also Linear (OLS), Lasso, Ridge and Elastic net) drives
