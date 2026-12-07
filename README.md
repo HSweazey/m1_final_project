@@ -37,7 +37,7 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 
 ## Notebooks
 
-**`0_data_collection/`** SHANE, FIONA, KIM ADD AI DISCLOSURES TO YOUR FILES
+**`0_data_collection/`** SHANE, FIONA ADD AI DISCLOSURES TO YOUR FILES
 
 - `01_build_music_db.py`: creates the SQLite database `music.db` from the raw Gametime .csv files.
   - *AI Disclosure: Described the data format and uploaded sections of a notebook from Data Pipelines (Prof. Kropko) to mimic how we used SQLITE to write databases.*
@@ -77,11 +77,49 @@ so their results can be compared directly. If you change anything in 06, 07 or 0
 - `14_kmeans_show_types.ipynb`: K-means on the numeric show traits (price left out) to look for natural "types" of shows, then compares how the types price.
 
 **`app2/`**
-— Interactive Dash application for exploring concert data, predicting resale ticket prices, and presenting model results.
 
-AI Disclosure: Used AI to assist with organizing the dashboard layout, formatting visualizations, styling interactive components, and maintaining a consistent design across pages. Referenced Chapter 12 of Prof. Kropko's Surfing the Data Pipeline as a guide for developing the Dash application.
+- `app.py`: initializes the Dash application and manages navigation between dashboard pages.
+  - *AI Disclosure: Used ChatGPT to assist with dashboard navigation, layout, and theme configuration. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
 
-## Modeling setup 
+- `build_app_data.py`: prepares datasets required by the Dash application.
+
+- `components.py`: defines reusable dashboard components to maintain consistent formatting across pages.
+
+- `price_models.py`: manages predictive models and ticket price predictions used by the application.
+
+- `requirements.txt`: lists the Python dependencies required to run the application.
+
+- `theme.py`: defines the shared color palette and visualization theme.
+  - *AI Disclosure: Used ChatGPT to assist with selecting colors and maintaining consistent visual styling across dashboard pages. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+**`app2/pages/`**
+
+- `clustering.py`: presents K-means clustering results and compares concert characteristics across clusters.
+  - *AI Disclosure: Used ChatGPT to assist with formatting clustering visualizations, summary tables, and page layout. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+- `explore.py`: provides exploratory visualizations of concert data and ticket prices.
+  - *AI Disclosure: Used ChatGPT to assist with organizing visualizations, formatting graphs, and improving the page layout. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+- `feature_selection.py`: presents feature selection methods and regularized regression results.
+  - *AI Disclosure: Used ChatGPT to assist with organizing feature selection results, formatting tables and graphs, and styling summary cards. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+- `home.py`: introduces the project, dataset, objectives, and dashboard features.
+  - *AI Disclosure: Used ChatGPT to assist with organizing project information, designing summary cards, and formatting the homepage. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+- `model_performance.py`: compares predictive models using evaluation metrics and visualizations.
+  - *AI Disclosure: Used ChatGPT to assist with formatting model performance graphs, comparison tables, summary cards, and key findings. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+- `over_underpriced.py`: identifies concerts with differences between actual and predicted resale ticket prices.
+  - *AI Disclosure: Used ChatGPT to assist with organizing interactive filters, formatting graphs and ranking tables, and styling summary cards. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+- `simulation.py`: provides an interactive interface for predicting concert ticket prices.
+  - *AI Disclosure: Used ChatGPT to assist with organizing interactive inputs, formatting prediction results, and improving the page layout. Referenced Chapter 12 of Prof. Kropko's [Surfing the Data Pipeline](https://jkropko.github.io/surfing-the-data-pipeline/ch12.html) as a guide for developing the Dash application.*
+
+**`app2/app_data/`**
+
+- `price_by_days.csv`: contains ticket price information across different days before concerts.
+
+- `shows.csv`: contains concert-level information used throughout the dashboard.
 
 SHANE DOUBLE CHECK NUMBERS
 
