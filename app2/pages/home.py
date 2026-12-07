@@ -50,7 +50,7 @@ methods = [
     ("Linear Regression (OLS)", "11_linear", f"{_scores.loc['Linear (OLS)', 'Test RMSE (log)']:.3f}"),
     ("Ridge / Lasso / Elastic Net", "10A_enet_full, 10B_enet_selected", f"{_scores.loc['Lasso', 'Test RMSE (log)']:.3f}"),
     ("KNN Regression, Gower Distance", "12_knn", f"{_scores.loc['KNN Regression', 'Test RMSE (log)']:.3f}"),
-    ("KNN Classification (Genre)", "13_knn_genre", "29% accuracy vs. 19% baseline"),
+    ("KNN Classification (Genre)", "13_knn_genre", "30% accuracy vs. 19% baseline"),
     ("K-Means (Show Types)", "14_kmeans_show_types", "K = 2: big venues / smaller venues"),
 ]
 
@@ -62,7 +62,7 @@ layout = dbc.Container([
         stat_card("Shows", f"{N_SHOWS:,}", "US, Jul–Nov 2026", n=1),
         stat_card("Artists", f"{N_ARTISTS:,}", "grouped in the split", n=2),
         stat_card("Train / test", f"{N_TRAIN:,} / {N_TEST:,}", "split by artist", n=3),
-        stat_card("Features", "10 of 18", "selected in 09", n=4),
+        stat_card("Features", "11 of 18", "selected in 09", n=4),
         stat_card("Best test RMSE (log)", f"{BEST_RMSE:.3f}",
                   f"KNN, R² {BEST_R2:.2f} · baseline {BASE_RMSE:.3f}", n=5),
     ], className="g-3 mt-1"),
@@ -102,8 +102,8 @@ layout = dbc.Container([
                          "Model Performance"),
                 question("Do shows fall into natural types?",
                          "K-means finds two types: big venues with popular artists "
-                         "(median $141) and smaller venues with less popular artists ($95). KNN classification "
-                         "gets a show's genre right 29% of the time vs. 19% by chance.",
+                         "(median $140) and smaller venues with less popular artists ($95). KNN classification "
+                         "gets a show's genre right 30% of the time vs. 19% by chance.",
                          "Concert Clustering"),
             ], className="mb-0"),
         ]), lg=6),

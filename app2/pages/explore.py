@@ -152,7 +152,7 @@ def genre_view(genre):
         chart(box, [
             "Shows grouped by how many tickets their venue usually has listed (a stand-in for venue size).",
             "Venues with more listings tend to be bigger and pricier, which is why venue "
-            "listings is one of the 10 features.",
+            "listings is one of the 11 features.",
         ]),
     ]
 
@@ -234,7 +234,7 @@ layout = dbc.Container([
                 dcc.Graph(id="ex-genre-comparison", figure=genre_price_fig, config={"displayModeBar": False}),
                 html.Ul([
                     html.Li("The typical (median) show price in each genre. Hover to see how many shows it's based on."),
-                    html.Li("Genre is one of the 10 model features; these gaps are part of what it picks up."),
+                    html.Li("Genre is one of the 11 model features; these gaps are part of what it picks up."),
                 ], className="chart-note"),
             ], className="chart-block"), lg=6),
             dbc.Col(html.Div([

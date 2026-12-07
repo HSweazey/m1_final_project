@@ -24,6 +24,7 @@ artists = shows.groupby("artist_key").agg(
     genre=("genre", most_common),
     log_listeners=("log_listeners", "first"),
     log_plays_per_listener=("log_plays_per_listener", "first"),
+    log_artist_shows=("log_artist_shows", "first"),
     median_price=("price_median", "median"),
     n_in_data=("event_id", "size"),
 )
@@ -44,6 +45,7 @@ venues["venue_listings"] = np.exp(venues["log_venue_listings"])
 known = artists[artists["genre"].notna() & (artists["genre"] != "unknown")]
 genre_typical = known.groupby("genre").agg(
     log_plays_per_listener=("log_plays_per_listener", "median"),
+    log_artist_shows=("log_artist_shows", "median"),
     median_price=("median_price", "median"),
 )
 
@@ -86,6 +88,7 @@ def predict_price(model_name, artist, venue, hour):
         "log_listings_vs_venue": 0.0,
         "log_listeners": artist["log_listeners"],
         "log_plays_per_listener": artist["log_plays_per_listener"],
+        "log_artist_shows": artist["log_artist_shows"],
         "genre": artist["genre"],
         "time_of_day": time_of_day(hour),
     }
@@ -103,6 +106,7 @@ def show_row(artist, venue, hour):
         "log_listings_vs_venue": 0.0,
         "log_listeners": artist["log_listeners"],
         "log_plays_per_listener": artist["log_plays_per_listener"],
+        "log_artist_shows": artist["log_artist_shows"],
         "genre": artist["genre"],
         "time_of_day": time_of_day(hour),
     }
@@ -123,6 +127,7 @@ FEATURE_NAMES = {
     "log_listings_vs_venue": "Listings vs. venue's usual",
     "log_listeners": "Artist popularity",
     "log_plays_per_listener": "Fan devotion",
+    "log_artist_shows": "Tour size (artist's shows)",
     "genre": "Genre",
     "time_of_day": "Start time",
 }
@@ -251,7 +256,7 @@ layout = dbc.Container([
         ], className="g-3 mb-2"),
         dbc.Row([
             dbc.Col(html.P([html.B("Venue matters a lot. "),
-                            "Five of the 10 features come from the venue (SeatGeek score, size, county income, "
+                            "Five of the 11 features come from the venue (SeatGeek score, size, county income, "
                             "Las Vegas and upcoming events). For a typical rock/indie artist, the same show "
                             "ranges from about $80 to $150 across venues with the KNN model."],
                            className="caveat mb-0"), md=6),
@@ -415,6 +420,7 @@ def artist_profile(a):
         (pct, f"popularity among {genre} artists"),
         (f"{plays:,.0f}" if pd.notna(plays) else "n/a", "plays per listener (fan devotion)"),
         (genre.replace("/", " / "), "genre (from Last.fm tags)"),
+        (f"{np.exp(a['log_artist_shows']):,.0f}", "shows listed for the artist (tour size)"),
         (f"{a['n_in_data']:,}", "shows in our data"),
     ]
     return html.Div([

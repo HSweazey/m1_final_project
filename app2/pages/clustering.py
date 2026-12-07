@@ -30,7 +30,8 @@ FEATS = [
     "log_median_income",
     "log_listings_vs_venue",
     "log_plays_per_listener",
-    "log_sg_upcoming_events"
+    "log_sg_upcoming_events",
+    "log_artist_shows"
 ]
 
 # Standardize the selected numeric features
@@ -229,14 +230,14 @@ layout = dbc.Container([
         stat_card("Show types (K)", "2", "best silhouette, elbow agrees", n=5),
         stat_card("Big venues, popular artists", f"{int(_n[TYPE_ORDER[1]]):,}", f"median ${_p[TYPE_ORDER[1]]:,.0f}", n=2),
         stat_card("Small venues, less popular", f"{int(_n[TYPE_ORDER[0]]):,}", f"median ${_p[TYPE_ORDER[0]]:,.0f}", n=1),
-        stat_card("Genre KNN accuracy", "29%", "vs. 19% by chance", n=3),
+        stat_card("Genre KNN accuracy", "30%", "vs. 19% by chance", n=3),
     ], className="g-3 mt-1"),
 
     html.Div([
         html.Div("What this is", className="part-tag"),
         html.Div([
             html.H3("Are there natural types of concerts?", className="part-title"),
-            html.P("K-means groups the training shows using seven standardized numeric features, without "
+            html.P("K-means groups the training shows using eight standardized numeric features, without "
                    "ever seeing ticket prices. If the groups still price differently, they capture something "
                    "real about the market. Below that, a KNN classifier checks whether genre can be guessed "
                    "from the other features.", className="mb-0"),
@@ -284,7 +285,7 @@ layout = dbc.Container([
         findings([
             "The two types are more like two ends of a range than separate groups: the border between them "
             "is fuzzy.",
-            "Even without seeing prices, the type alone explains about 14% of the variation in log price.",
+            "Even without seeing prices, the type alone explains about 13% of the variation in log price.",
         ]),
     ])), className="g-3 mt-1"),
 
@@ -293,7 +294,7 @@ layout = dbc.Container([
         html.P("A KNN classifier tries to guess a show's genre from its other traits and price, on artists it "
                "never saw in training."),
         dbc.Row([
-            stat_card("KNN accuracy", "29%", "test artists", n=3),
+            stat_card("KNN accuracy", "30%", "test artists", n=3),
             stat_card("Baseline", "19%", "always guess the most common genre", n=1),
             stat_card("Genres", "11", "collapsed from Last.fm tags", n=2),
         ], className="g-3 mb-2"),

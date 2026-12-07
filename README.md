@@ -92,10 +92,11 @@ Test-set results on log price (lower RMSE is better). Predicting the training me
 | Model                                     | Notebook | CV RMSE | Test RMSE | Test R² |
 | ------------------------------------------- | ---------- | --------- | ----------- | --------- |
 | OLS, all candidates (18)                  | 11       | 0.497   | 0.489     | 0.249   |
-| OLS, selected features (10)               | 11       | 0.498   | 0.492     | 0.241   |
+| OLS, selected features (11)               | 11       | 0.498   | 0.493     | 0.240   |
 | Ridge / elastic net, all candidates (18)  | 10A      | 0.496   | 0.490     | 0.247   |
-| Lasso, selected features (10)             | 10B      | 0.498   | 0.492     | 0.241   |
-| KNN, Gower distance, selected features (10) | 12     | 0.485   | 0.478     | 0.283   |
+| Elastic net (l1_ratio 0.75), selected features (11) | 10B | 0.497 | 0.493  | 0.239   |
+| KNN, Gower distance, all candidates (18)  | 12       | 0.486   | 0.478     | 0.285   |
+| KNN, Gower distance, selected features (11) | 12, app | 0.487  | 0.482     | 0.273   |
 
 `model_performances.xlsx` is the team's running tracker of model scores.
 
@@ -104,9 +105,9 @@ Main findings:
 - **The models explain about a quarter of the variation in price.** Linear, regularized and KNN models all land close together, so the limit is the features, not the model.
 - **What raises prices:** artist popularity (Last.fm listeners) and fan devotion (plays per listener), bigger and higher-rated venues, and Las Vegas. More listings than the venue's usual, and late (9 pm+) start times, mean lower prices. Genre matters too: holding everything else fixed, latin and classical/soundtrack price highest and metal/punk lowest (about 39% below classical/soundtrack).
 - **Regularization barely changes anything:** the best `alpha` values are tiny and the elastic net keeps almost every feature, consistent with the low VIFs (all under 5).
-- **KNN with Gower distance** is the best model (test RMSE 0.478 vs. 0.492 for OLS) when the categorical features get a small weight (0.1), possibly because it can pick up combinations of features (e.g. a popular artist at a small venue).
-- **Genre can't be read off the other traits** (13): the genre KNN gets 29% of test shows right, against 19% for always guessing the most common genre, which supports keeping `genre` as its own feature.
-- **Show types** (14): shows split best into two fuzzy types, *big venues with popular artists* (median \$141) and *smaller venues with less popular artists* (median \$95), even though price wasn't used to make them. An earlier run isolated a cluster of wrong or nearly empty Last.fm profiles, which led to 07's low-popularity filters.
+- **KNN with Gower distance** is the best model (test RMSE 0.478 on all 18 features and 0.482 on the 11 selected ones the app uses, vs. 0.493 for OLS) when the categorical features get a small weight (0.1), possibly because it can pick up combinations of features (e.g. a popular artist at a small venue).
+- **Genre can't be read off the other traits** (13): the genre KNN gets 30% of test shows right, against 19% for always guessing the most common genre, which supports keeping `genre` as its own feature.
+- **Show types** (14): shows split best into two fuzzy types, *big venues with popular artists* (median \$140) and *smaller venues with less popular artists* (median \$95), even though price wasn't used to make them. An earlier run isolated a cluster of wrong or nearly empty Last.fm profiles, which led to 07's low-popularity filters.
 
 ## Folders
 

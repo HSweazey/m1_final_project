@@ -11,12 +11,13 @@ features = pd.DataFrame({
     "Feature": [
         "sg_venue_score", "log_venue_listings", "log_listeners", "genre", "time_of_day",
         "log_median_income", "is_vegas", "log_listings_vs_venue", "log_plays_per_listener",
-        "log_sg_upcoming_events",
+        "log_sg_upcoming_events", "log_artist_shows",
     ],
     "Description": [
         "Venue popularity (SeatGeek score)", "Typical venue listings (venue size)", "Artist popularity",
         "Music genre", "Show start time", "Local household income", "Las Vegas location",
         "Show listings relative to venue", "Fan engagement", "Venue's upcoming events",
+        "Artist's number of shows (tour size)",
     ],
 })
 
@@ -51,8 +52,8 @@ fit_fig(reg_feature_fig, legend_top=True)
 # Full vs selected feature sets
 feature_reduction = pd.DataFrame({
     "Feature Set": ["Full", "Selected"],
-    "Predictors Retained": [18, 10],
-    "Predictors Removed": [0, 8],
+    "Predictors Retained": [18, 11],
+    "Predictors Removed": [0, 7],
 })
 
 reduction_fig = px.bar(feature_reduction, x="Feature Set", y=["Predictors Retained", "Predictors Removed"],
@@ -63,13 +64,13 @@ fit_fig(reduction_fig, legend_top=True)
 
 # Encoded feature retention comparison
 feature_comparison = pd.DataFrame({
-    "Feature Set": ["Full - Elastic Net", "Selected - Lasso"],
-    "Original Predictors": [18, 10],
-    "Total Encoded Features": [45, 24],
-    "Features Kept": [36, 20],
+    "Feature Set": ["Full - Elastic Net", "Selected - Elastic Net"],
+    "Original Predictors": [18, 11],
+    "Total Encoded Features": [45, 25],
+    "Features Kept": [36, 21],
     "Features Removed": [9, 4],
-    "CV RMSE": [0.4963, 0.4975],
-    "Test RMSE": [0.4900, 0.4922],
+    "CV RMSE": [0.4963, 0.4973],
+    "Test RMSE": [0.4900, 0.4927],
 })
 
 retention_fig = px.bar(feature_comparison, x="Feature Set", y=["Features Kept", "Features Removed"],
@@ -89,7 +90,7 @@ fit_fig(performance_comparison_fig, legend_top=True)
 removed_features_comparison = pd.DataFrame({
     "Full - Elastic Net": ["on_tour", "genre_country", "genre_pop", "genre_unknown", "weekday_Friday",
                            "weekday_Monday", "weekday_Wednesday", "time_of_day_early", "month_10"],
-    "Selected - Lasso": ["genre_country", "genre_pop", "genre_unknown", "time_of_day_early",
+    "Selected - Elastic Net": ["genre_country", "genre_pop", "genre_unknown", "time_of_day_early",
                          "", "", "", "", ""],
 })
 
@@ -99,7 +100,7 @@ layout = dbc.Container([
     # Headline numbers
     dbc.Row([
         stat_card("Candidate features", "18", "built in 07 and 09", n=1),
-        stat_card("Recommended features", "10", "used by every price model", n=2),
+        stat_card("Recommended features", "11", "used by every price model", n=2),
         stat_card("CV RMSE (log price)", "0.498", "vs. 0.497 with all 18", n=3),
         stat_card("CV R²", "0.24", "linear model, training CV", n=4),
     ], className="g-3 mt-1"),
@@ -107,8 +108,8 @@ layout = dbc.Container([
     html.Div([
         html.Div("How we chose", className="part-tag"),
         html.Div([
-            html.H3("From 18 candidate features to the 10 the models use", className="part-title"),
-            html.P("Step 1 picks the 10 features in 09. Step 2 checks whether a penalty would drop even "
+            html.H3("From 18 candidate features to the 11 the models use", className="part-title"),
+            html.P("Step 1 picks the 11 features in 09. Step 2 checks whether a penalty would drop even "
                    "more, and Step 3 compares the full and selected sets head to head.", className="mb-0"),
         ]),
     ], className="part-banner"),
@@ -119,10 +120,10 @@ layout = dbc.Container([
                "Feature selection trades a little accuracy for a model that is simpler and easier to explain."),
         dbc.Row([
             dbc.Col(chart(fig, [
-                "Cross-validated error for no features (baseline), forward selection, our 10 and all 18.",
-                "The 10 recommended features do almost exactly as well as all 18, so the other 8 add little.",
+                "Cross-validated error for no features (baseline), forward selection, our 11 and all 18.",
+                "The 11 recommended features do almost exactly as well as all 18, so the other 7 add little.",
             ]), lg=6),
-            dbc.Col(table_block("The 10 recommended features", nice_table(features)), lg=6),
+            dbc.Col(table_block("The 11 recommended features", nice_table(features)), lg=6),
         ], className="g-3"),
         html.Div("The five selection methods", className="funnel-label mt-3"),
         dbc.Accordion([
@@ -182,21 +183,22 @@ layout = dbc.Container([
         ], per_row=3),
         html.Small("Source: 10A_enet_full.ipynb (all 18 candidate features, 45 encoded columns). The app's "
                    "lasso, ridge and elastic net price models use the settings from 10B_enet_selected.ipynb "
-                   "(the 10 recommended features).", className="text-muted d-block mt-2"),
+                   "(the 11 recommended features).", className="text-muted d-block mt-2"),
     ])), className="g-3 mt-1"),
 
     # Step 3
     dbc.Row(dbc.Col(section(step_title("3", "Compare Full vs. Selected Sets (10A vs. 10B)"), "sec-3", [
         html.P("The best penalized model on each set, side by side: the full 18 features with elastic net, "
-               "and the selected 10 with lasso. The question is how much accuracy the smaller set gives up."),
+               "and the selected 11 with elastic net (l1_ratio 0.75). The question is how much accuracy the "
+               "smaller set gives up."),
         dbc.Row([
             stat_card("Full predictors", "18", "45 encoded columns", n=5),
-            stat_card("Selected predictors", "10", "24 encoded columns", n=2),
-            stat_card("Predictor reduction", "44.4%", "8 of 18 dropped", n=4),
+            stat_card("Selected predictors", "11", "25 encoded columns", n=2),
+            stat_card("Predictor reduction", "38.9%", "7 of 18 dropped", n=4),
         ], className="g-3 mb-3"),
         dbc.Row([
             dbc.Col(chart(reduction_fig, [
-                "Selection in 09 drops 8 of the 18 original predictors before any model is fit.",
+                "Selection in 09 drops 7 of the 18 original predictors before any model is fit.",
             ]), lg=6),
             dbc.Col(chart(retention_fig, [
                 "After encoding, the penalty drops a few more columns on each set (coral).",
@@ -205,7 +207,7 @@ layout = dbc.Container([
         dbc.Row([
             dbc.Col(chart(performance_comparison_fig, [
                 "CV and test error for the two sets. Lower is better.",
-                "The selected set is only 0.001 to 0.002 worse with about half the encoded columns (24 vs. 45).",
+                "The selected set is only 0.001 to 0.003 worse with about half the encoded columns (25 vs. 45).",
             ]), lg=6),
             dbc.Col(table_block("Encoded columns set to exactly zero",
                                 nice_table(removed_features_comparison),
@@ -216,7 +218,7 @@ layout = dbc.Container([
                              "Lower RMSE indicates better predictive performance. The selected feature set "
                              "uses fewer predictors."), className="mt-3"),
         findings([
-            "Feature selection reduced the original predictors from 18 to 10, a reduction of 44.4%.",
+            "Feature selection reduced the original predictors from 18 to 11, a reduction of 38.9%.",
             "Regularization further reduces model complexity by shrinking some coefficients to zero.",
             "Comparing cross-validation and test RMSE helps evaluate the trade-off between model complexity "
             "and predictive performance.",

@@ -37,8 +37,8 @@ app.layout = dbc.Container([
         html.P("A Machine Learning Approach to Estimating Fair Resale Prices for Live Music",
                className="app-subtitle mb-1"),
         html.Small(
-            "Built from 13,373 US concerts (July to November 2026). We predict what a ticket resells for "
-            "about two weeks before the show, then test on artists the models have never seen.",
+            "Built from 13,373 US concerts (July to November 2026). Each model predicts what a "
+            "ticket resells for about two weeks before the show, then gets tested on artists it has never seen.",
             className="app-meta"
         ),
     ], className="app-header title-box text-center"),
