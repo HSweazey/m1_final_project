@@ -1,8 +1,10 @@
 #Import libraries
 from dash import html, dcc
 import dash_bootstrap_components as dbc
-from theme import PLOT_TEMPLATE
+from theme import PLOT_TEMPLATE, COLORS, INK
 import plotly.express as px
+import pandas as pd
+from components import section, stat_card, fit_fig, chart, table_block, findings, step_title, nice_table
 
 from price_models import SCORES, DEFAULT_MODEL, MODEL_NOTES, train, test, FEATURES
 
@@ -29,10 +31,12 @@ rmse_fig = px.bar(
 )
 rmse_fig.add_hline(
     y=scores["Test RMSE (log)"].iloc[0],
-    line_dash="dash",
+    line_dash="dash", line_color=INK,
     annotation_text="Baseline (test)"
 )
-rmse_fig.update_yaxes(range=[0.4, None])
+rmse_fig.update_yaxes(range=[0.4, None], title="RMSE (log price)")
+rmse_fig.update_layout(xaxis_title=None)
+fit_fig(rmse_fig, legend_top=True)
 
 #R-squared visualization
 r2_fig = px.bar(
@@ -43,312 +47,146 @@ r2_fig = px.bar(
     title="Test R² (higher is better)",
     template=PLOT_TEMPLATE
 )
-r2_fig.update_layout(showlegend=False)
+r2_fig.update_layout(showlegend=False, xaxis_title=None)
+r2_fig.update_traces(texttemplate="%{y:.3f}", textposition="outside")
+r2_fig.update_yaxes(range=[0, 0.33])
+fit_fig(r2_fig)
+
+
+# Dollar prediction error comparison
+dollar_error_fig = px.bar(scores, x="Model", y="Test MAE ($)", color="Model",
+                          title="Dollar prediction error by model", template=PLOT_TEMPLATE)
+dollar_error_fig.update_traces(texttemplate="$%{y:.2f}", textposition="outside")
+dollar_error_fig.update_layout(yaxis_title="Mean absolute error ($)", xaxis_title=None, showlegend=False)
+dollar_error_fig.update_yaxes(range=[0, scores["Test MAE ($)"].max() * 1.15])
+fit_fig(dollar_error_fig)
+
+# KNN model configuration
+knn_config = pd.DataFrame({
+    "Setting": ["Distance Method", "Number of Neighbors (K)", "Selected Predictors", "Numeric Feature Weight",
+                "Categorical and Binary Weight", "Training Shows", "Testing Shows"],
+    "Value": ["Weighted Gower", "25", str(len(FEATURES)), "1.0", "0.1", f"{len(train):,}", f"{len(test):,}"],
+})
+
+# KNN distance method comparison
+knn_results = pd.DataFrame({
+    "Method": ["Standardized", "Standardized", "Gower", "Gower", "Weighted Gower", "Weighted Gower"],
+    "Feature Set": ["Selected (11)", "Full (18)"] * 3,
+    "Best K": [51, 51, 51, 51, 25, 25],
+    "CV RMSE": [0.5053, 0.5170, 0.5012, 0.5129, 0.4869, 0.4860],
+    "CV R²": [0.2158, 0.1790, 0.2284, 0.1928, 0.2717, 0.2742],
+})
+
+knn_cv_fig = px.bar(knn_results, x="Method", y="CV RMSE", color="Feature Set", barmode="group",
+                    title="KNN distance methods: CV RMSE", template=PLOT_TEMPLATE, hover_data=["Best K", "CV R²"])
+knn_cv_fig.add_hline(y=0.4977, line_dash="dash", line_color=INK, annotation_text="OLS reference")
+knn_cv_fig.update_layout(yaxis_title="CV RMSE (log price)", xaxis_title=None)
+knn_cv_fig.update_yaxes(range=[0.45, 0.53])
+fit_fig(knn_cv_fig, legend_top=True)
 
 #Page layout
 layout = dbc.Container([
 
-    html.H2("Model Performance", className="mt-4"),
-
-    html.P(
-        "Five models predict log median resale price from the same 10 "
-        f"features, on the same split: {len(train):,} training shows and "
-        f"{len(test):,} test shows, split by artist so no test artist is in "
-        "the training data. Each model was tuned with the same 5 "
-        "artist-grouped CV folds, then scored once on the test shows."
-    ),
-
-    html.Hr(),
-
-    html.H3(f"Best model: {DEFAULT_MODEL} (the app's default)"),
-
+    # Headline numbers for the best model
     dbc.Row([
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"{best['Test RMSE (log)']:.3f}"),
-            html.P(f"Test RMSE (log price); OLS {ols['Test RMSE (log)']:.3f}")
-        ])), md=3),
+        stat_card("Best model", DEFAULT_MODEL, "the app's default", n=5),
+        stat_card("Test RMSE (log price)", f"{best['Test RMSE (log)']:.3f}", f"OLS {ols['Test RMSE (log)']:.3f}", n=2),
+        stat_card("Test R²", f"{best['Test R²']:.3f}", f"OLS {ols['Test R²']:.3f}", n=3),
+        stat_card("Test MAE per show", f"${best['Test MAE ($)']:.2f}", f"OLS ${ols['Test MAE ($)']:.2f}", n=4),
+        stat_card("Test shows", f"{len(test):,}", "artists never seen in training", n=1),
+    ], className="g-3 mt-1"),
 
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"{best['Test R²']:.3f}"),
-            html.P(f"Test R²; OLS {ols['Test R²']:.3f}")
-        ])), md=3),
+    # How the models were compared
+    dbc.Row(dbc.Col(section("How the Models Were Compared", "sec-1", [
+        dbc.Row([
+            dbc.Col(html.Div([html.Div("1", className="step-num"), html.Div(
+                f"Same data: five models predict log median resale price from the same {len(FEATURES)} features.")],
+                className="step"), md=4),
+            dbc.Col(html.Div([html.Div("2", className="step-num"), html.Div(
+                f"Same split: {len(train):,} training and {len(test):,} test shows, split by artist so no test "
+                "artist is in the training data.")], className="step"), md=4),
+            dbc.Col(html.Div([html.Div("3", className="step-num"), html.Div(
+                "Same tuning: each model was tuned with the same 5 artist-grouped CV folds, then scored once "
+                "on the test shows.")], className="step"), md=4),
+        ], className="g-3"),
+    ])), className="g-3 mt-1"),
 
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"${best['Test MAE ($)']:.2f}"),
-            html.P(f"Test MAE per show; OLS ${ols['Test MAE ($)']:.2f}")
-        ])), md=3),
+    # Price model comparison
+    dbc.Row(dbc.Col(section("Price Model Comparison", "sec-2", [
+        dbc.Row([
+            dbc.Col(chart(rmse_fig, [
+                "Cross-validated and test error on log price for each model. Lower is better; the dashed line "
+                "is predicting the average for every show.",
+                "CV and test agree closely, so no model is overfitting.",
+            ]), lg=6),
+            dbc.Col(chart(r2_fig, [
+                "Share of the variation in log price each model explains on the test shows. Higher is better.",
+                "KNN is clearly ahead; the four linear models are nearly tied.",
+            ]), lg=6),
+        ], className="g-3 mb-3"),
+        dbc.Row([
+            dbc.Col(chart(dollar_error_fig, [
+                "Mean absolute error in dollars per test show: how far off a typical prediction is.",
+                "The five price models are within about $2 of each other; all are about $8 to $10 better than the baseline.",
+            ]), lg=6),
+            dbc.Col(table_block("All scores", nice_table(table),
+                                f"Features: {', '.join(FEATURES)}."), lg=6),
+        ], className="g-3"),
+        findings([
+            f"KNN Regression is the best price model: test R² {best['Test R²']:.3f} vs {ols['Test R²']:.3f} for "
+            "OLS. It can use combinations of features (for example a popular artist at a small, high-scoring "
+            "venue), while the linear models add up one fixed effect per feature.",
+            f"The gain is real but small in dollars: MAE ${best['Test MAE ($)']:.0f} vs ${ols['Test MAE ($)']:.0f} "
+            "per show.",
+            f"Lasso, ridge and elastic net land on top of OLS (test R² {linear_family['Test R²'].min():.3f} to "
+            f"{linear_family['Test R²'].max():.3f}). With about 10,700 training shows and only 11 features the "
+            "linear model isn't overfitting, so the best penalty is tiny: regularization doesn't help here.",
+            "Every model squeezes prices toward the middle: cheap shows are predicted too high and the most "
+            "expensive ones too low. Predictions are typical (median-like) prices, because every model "
+            "predicts log price.",
+        ]),
+        html.Small("Sources: 10B_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb.",
+                   className="text-muted d-block mt-2"),
+    ])), className="g-3 mt-1"),
 
-        dbc.Col(dbc.Card(dbc.CardBody([
-            html.H3(f"{len(test):,}"),
-            html.P("Test shows")
-        ])), md=3)
-    ], className="mb-4"),
+    # KNN details
+    dbc.Row(dbc.Col(section("Inside the Best Model: KNN Regression", "sec-3", [
+        html.P("KNN estimates a show's price from the 25 most similar shows in the training data. "
+               "We tried three ways to measure \"similar\" on both feature sets."),
+        dbc.Row([
+            dbc.Col(chart(knn_cv_fig, [
+                "Cross-validated error for each distance method on the selected 11 and full 18 features. "
+                "The dashed line is OLS.",
+                "Only weighted Gower beats OLS, and the selected 11 features do almost as well as all 18.",
+            ]), lg=6),
+            dbc.Col(table_block("Final model configuration", nice_table(knn_config),
+                                "Weighted Gower counts each category or yes/no feature at 0.1 of a numeric one."),
+                    lg=6),
+        ], className="g-3 mb-3"),
+        table_block("Distance method comparison", nice_table(knn_results.round(4)),
+                    "Lower CV RMSE indicates better predictive performance during cross-validation."),
+        findings([
+            "Weighted Gower achieved better cross-validation performance than standardized and equal-weight Gower.",
+            "The selected 11 predictors performed almost the same as the full 18 predictors (CV RMSE 0.487 vs. 0.486).",
+            "The final KNN model uses 25 neighbors and reduces categorical and binary feature weights to 0.1.",
+            "KNN captures nonlinear relationships between concert characteristics and ticket prices.",
+        ]),
+        html.Small("Sources: 12_knn.ipynb and price_models.py.", className="text-muted d-block mt-2"),
+    ])), className="g-3 mt-1"),
 
+    # Other models
     dbc.Row([
-        dbc.Col(dcc.Graph(figure=rmse_fig), md=6),
-        dbc.Col(dcc.Graph(figure=r2_fig), md=6)
-    ]),
+        dbc.Col(section("Other Model: KNN Genre Classification", "sec-4", [
+            html.P("Guesses a show's genre from its other traits and price (13_knn_genre). Right 30% of the time "
+                   "on test artists vs 19% for always guessing the most common genre, so genre can't be read off "
+                   "the other features, which is why it stays in the price models.", className="mb-0"),
+        ]), lg=6),
+        dbc.Col(section("Other Model: K-means Show Types", "sec-5", [
+            html.P("Two types of shows (14_kmeans_show_types): big venues with popular artists (median $140) and "
+                   "smaller venues with less popular artists (median $95). The type alone explains about 13% of "
+                   "log price, even though price wasn't used to make the groups. See the Concert Clustering tab.",
+                   className="mb-0"),
+        ]), lg=6),
+    ], className="g-3 mt-1"),
 
-    dbc.Table.from_dataframe(
-        table,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    ),
-
-    html.H4("Key Findings"),
-
-    html.Ul([
-        html.Li(
-            f"KNN regression is the best price model: test R² {best['Test R²']:.3f} "
-            f"vs {ols['Test R²']:.3f} for OLS. It can use combinations of features "
-            "(for example a popular artist at a small, high-scoring venue), while "
-            "the linear models add up one fixed effect per feature."
-        ),
-        html.Li(
-            f"The gain is real but small in dollars: MAE ${best['Test MAE ($)']:.0f} "
-            f"vs ${ols['Test MAE ($)']:.0f} per show."
-        ),
-        html.Li(
-            "Lasso, ridge and elastic net land on top of OLS (test R² "
-            f"{linear_family['Test R²'].min():.3f} to {linear_family['Test R²'].max():.3f}). "
-            "With about 10,700 training shows and only 10 features the linear model "
-            "isn't overfitting, so the best penalty is tiny: regularization doesn't "
-            "help here."
-        ),
-        html.Li(
-            "Every model squeezes prices toward the middle: cheap shows are "
-            "predicted too high and the most expensive ones too low."
-        ),
-        html.Li(
-            "Predictions are typical (median-like) prices, because every model "
-            "predicts log price."
-        ),
-    ]),
-
-    html.Small(
-        "Sources: 10B_enet_selected.ipynb, 11_linear.ipynb, 12_knn.ipynb. "
-        f"Features: {', '.join(FEATURES)}."
-    ),
-
-    html.Hr(),
-
-    html.H3("Other models (not price predictions)"),
-
-    html.Ul([
-        html.Li(
-            "KNN genre classification (13_knn_genre): guesses a show's genre "
-            "from its other traits and price. Right 29% of the time on test "
-            "artists vs 19% for always guessing the most common genre, so genre "
-            "can't be read off the other features, which is why it stays in the "
-            "price models."
-        ),
-        html.Li(
-            "K-means show types (14_kmeans_show_types): two types of shows, big "
-            "venues with popular artists (median $141) and smaller venues with "
-            "less popular artists (median $95). The type alone explains about "
-            "14% of log price, even though price wasn't used to make the groups."
-        ),
-    ]),
-
-], fluid=True)
-
-# Dollar prediction error comparison
-dollar_error_fig = px.bar(
-    scores,
-    x="Model",
-    y="Test MAE ($)",
-    color="Model",
-    title="Dollar Prediction Error by Model",
-    template=PLOT_TEMPLATE
-)
-
-dollar_error_fig.update_layout(
-    yaxis_title="Mean Absolute Error ($)",
-    xaxis_title="Model",
-    showlegend=False
-)
-
-# Display dollar prediction error
-layout.children.extend([
-
-    html.Hr(),
-
-    html.H3("Dollar Prediction Error"),
-
-    html.P(
-        "Mean absolute error (MAE) measures how far "
-        "predicted ticket prices are from actual prices "
-        "on average, in dollars."
-    ),
-
-    dcc.Graph(figure=dollar_error_fig),
-
-    html.P(
-        "Lower MAE indicates more accurate predictions "
-        "in dollar terms.",
-        className="text-muted"
-    )
-
-])
-
-# Import pandas for the configuration table
-import pandas as pd
-
-# KNN model configuration
-knn_config = pd.DataFrame({
-    "Setting": [
-        "Distance Method",
-        "Number of Neighbors (K)",
-        "Selected Predictors",
-        "Numeric Feature Weight",
-        "Categorical and Binary Weight",
-        "Training Shows",
-        "Testing Shows"
-    ],
-    "Value": [
-        "Weighted Gower",
-        "25",
-        str(len(FEATURES)),
-        "1.0",
-        "0.1",
-        f"{len(train):,}",
-        f"{len(test):,}"
-    ]
-})
-
-# Display KNN configuration
-layout.children.extend([
-
-    html.Hr(),
-
-    html.H3("K-Nearest Neighbors (KNN)"),
-
-    html.P(
-        "KNN estimates ticket prices using similar "
-        "historical concerts."
-    ),
-
-    html.H4("Final Model Configuration"),
-
-    dbc.Table.from_dataframe(
-        knn_config,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    )
-
-])
-
-# KNN distance method comparison
-knn_results = pd.DataFrame({
-    "Method": [
-        "Standardized", "Standardized",
-        "Gower", "Gower",
-        "Weighted Gower", "Weighted Gower"
-    ],
-    "Feature Set": [
-        "Selected (10)", "Full (18)",
-        "Selected (10)", "Full (18)",
-        "Selected (10)", "Full (18)"
-    ],
-    "Best K": [51, 51, 51, 51, 25, 25],
-    "CV RMSE": [
-        0.5048, 0.5170,
-        0.5008, 0.5129,
-        0.4852, 0.4860
-    ],
-    "CV R²": [
-        0.2174, 0.1790,
-        0.2292, 0.1928,
-        0.2770, 0.2742
-    ]
-})
-
-# Distance method visualization
-knn_cv_fig = px.bar(
-    knn_results,
-    x="Method",
-    y="CV RMSE",
-    color="Feature Set",
-    barmode="group",
-    title="KNN Distance Methods: CV RMSE",
-    template=PLOT_TEMPLATE,
-    hover_data=["Best K", "CV R²"]
-)
-
-knn_cv_fig.add_hline(
-    y=0.4979,
-    line_dash="dash",
-    annotation_text="OLS Reference"
-)
-
-knn_cv_fig.update_layout(
-    yaxis_title="CV RMSE (Log Price)",
-    xaxis_title="Distance Method"
-)
-
-# Display KNN distance method comparison
-layout.children.extend([
-
-    html.H4("Distance Method Comparison"),
-
-    html.P(
-        "Three distance methods were evaluated using "
-        "both the full and selected feature sets."
-    ),
-
-    dcc.Graph(figure=knn_cv_fig),
-
-    dbc.Table.from_dataframe(
-        knn_results.round(4),
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    ),
-
-    html.P(
-        "Lower CV RMSE indicates better predictive "
-        "performance during cross-validation.",
-        className="text-muted"
-    )
-
-])
-
-# KNN key findings
-layout.children.extend([
-
-    html.H4("Key Findings: KNN"),
-
-    html.Ul([
-
-        html.Li(
-            "Weighted Gower achieved better cross-validation "
-            "performance than standardized and equal-weight Gower."
-        ),
-
-        html.Li(
-            "The selected 10 predictors performed slightly "
-            "better than the full 18 predictors."
-        ),
-
-        html.Li(
-            "The final KNN model uses 25 neighbors and "
-            "reduces categorical and binary feature weights to 0.1."
-        ),
-
-        html.Li(
-            "KNN captures nonlinear relationships between "
-            "concert characteristics and ticket prices."
-        )
-
-    ]),
-
-    html.Small(
-        "Sources: 12_knn.ipynb and price_models.py."
-    )
-
-])
+], fluid=True, className="hp-page")

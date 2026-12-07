@@ -24,6 +24,7 @@ artists = shows.groupby("artist_key").agg(
     genre=("genre", most_common),
     log_listeners=("log_listeners", "first"),
     log_plays_per_listener=("log_plays_per_listener", "first"),
+    log_artist_shows=("log_artist_shows", "first"),
     median_price=("price_median", "median"),
     n_in_data=("event_id", "size"),
 )
@@ -44,6 +45,7 @@ venues["venue_listings"] = np.exp(venues["log_venue_listings"])
 known = artists[artists["genre"].notna() & (artists["genre"] != "unknown")]
 genre_typical = known.groupby("genre").agg(
     log_plays_per_listener=("log_plays_per_listener", "median"),
+    log_artist_shows=("log_artist_shows", "median"),
     median_price=("median_price", "median"),
 )
 
@@ -86,6 +88,7 @@ def predict_price(model_name, artist, venue, hour):
         "log_listings_vs_venue": 0.0,
         "log_listeners": artist["log_listeners"],
         "log_plays_per_listener": artist["log_plays_per_listener"],
+        "log_artist_shows": artist["log_artist_shows"],
         "genre": artist["genre"],
         "time_of_day": time_of_day(hour),
     }
@@ -103,6 +106,7 @@ def show_row(artist, venue, hour):
         "log_listings_vs_venue": 0.0,
         "log_listeners": artist["log_listeners"],
         "log_plays_per_listener": artist["log_plays_per_listener"],
+        "log_artist_shows": artist["log_artist_shows"],
         "genre": artist["genre"],
         "time_of_day": time_of_day(hour),
     }
@@ -123,6 +127,7 @@ FEATURE_NAMES = {
     "log_listings_vs_venue": "Listings vs. venue's usual",
     "log_listeners": "Artist popularity",
     "log_plays_per_listener": "Fan devotion",
+    "log_artist_shows": "Tour size (artist's shows)",
     "genre": "Genre",
     "time_of_day": "Start time",
 }
@@ -142,8 +147,9 @@ def drivers(model_name, row, top=4):
 
 def drivers_chart(model_name, row):
     d = drivers(model_name, row).iloc[::-1]
+    d["Label"] = [f"{'+' if e >= 0 else '-'}${abs(e):,.0f}" for e in d["Effect"]]
     fig = px.bar(
-        d, x="Effect", y="Feature", orientation="h", text_auto="+$.0f",
+        d, x="Effect", y="Feature", orientation="h", text="Label",
         color=np.where(d["Effect"] >= 0, "raises price", "lowers price"),
         color_discrete_map={"raises price": "#1fc6a2", "lowers price": "#f2836b"},
         template=PLOT_TEMPLATE,
@@ -218,17 +224,17 @@ layout = dbc.Container([
         html.Div("Part 1", className="part-tag"),
         html.Div([
             html.H3("Price Simulator", className="part-title"),
-            html.P("Make up a show: pick a venue, a start time and an artist (or a typical artist in a "
-                   "genre), and the model estimates what tickets would resell for. Use this for shows "
-                   "that haven't happened.", className="mb-0"),
+            html.P("Make up a show that hasn't happened and the model estimates what tickets would resell for. "
+                   "Step 1 sets where and when the show is. Then use Step 2a to price a specific artist, "
+                   "Step 2b to price a typical artist in a genre, or both side by side. Both use the venue "
+                   "and time from Step 1, so changing Step 1 updates both prices.", className="mb-0"),
         ]),
     ], className="part-banner"),
 
     # Shared inputs for the two simulations
-    dbc.Row(dbc.Col(section("Show Setup", "sec-1", [
+    dbc.Row(dbc.Col(section([html.Span("1", className="step-badge"), "Pick the Venue and Start Time"], "sec-1", [
         html.P(
-            "Pick a venue and start time, then compare an artist's predicted price "
-            "with a typical show in a genre at that venue."
+            "This is where and when the made-up show happens. It feeds both Step 2a and Step 2b below."
         ),
         dbc.Row([
             dbc.Col([
@@ -248,17 +254,24 @@ layout = dbc.Container([
                 ),
             ], md=4),
         ], className="g-3 mb-2"),
-        html.Small(
-            "Day of week, month and days until the show aren't in the final 10 "
-            "features (09 found they add almost nothing), so they aren't inputs. "
-            "The show is assumed to have the venue's usual number of listings.",
-            className="text-muted"
-        ),
+        dbc.Row([
+            dbc.Col(html.P([html.B("Venue matters a lot. "),
+                            "Five of the 11 features come from the venue (SeatGeek score, size, county income, "
+                            "Las Vegas and upcoming events). For a typical rock/indie artist, the same show "
+                            "ranges from about $80 to $150 across venues with the KNN model."],
+                           className="caveat mb-0"), md=6),
+            dbc.Col(html.P([html.B("Start time matters a little, and only for some models. "),
+                            "The linear models price late shows (9pm or later) about 15% lower. KNN barely "
+                            "uses start time, so its price usually doesn't change when you move the time."],
+                           className="caveat mb-0"), md=6),
+        ], className="g-3"),
     ])), className="g-3 mt-1"),
 
     # Specific artist next to a typical artist in a genre
     dbc.Row([
-        dbc.Col(section("Specific Artist", "sec-2", [
+        dbc.Col(section([html.Span("2a", className="step-badge"), "Price a Specific Artist"], "sec-2", [
+            html.P("Pick any artist in our data to see what they'd sell for at the Step 1 venue and time.",
+                   className="small text-muted step-desc"),
             html.Label("Artist", className="input-label"),
             dcc.Dropdown(
                 id="sim-artist", options=artist_options,
@@ -267,7 +280,9 @@ layout = dbc.Container([
             ),
             html.Div(id="sim-artist-out"),
         ]), lg=6),
-        dbc.Col(section("Typical Artist in a Genre", "sec-3", [
+        dbc.Col(section([html.Span("2b", className="step-badge"), "Or Price a Typical Artist in a Genre"], "sec-3", [
+            html.P("No specific artist in mind? Pick a genre and how popular the artist is, and see a "
+                   "typical price at the Step 1 venue and time.", className="small text-muted step-desc"),
             html.Label("Genre", className="input-label"),
             dcc.Dropdown(
                 id="sim-genre", options=genre_options, value="rock/indie",
@@ -359,6 +374,7 @@ def artist_result(model_name, artist_key, venue_key, hour):
     a, v = artists.loc[artist_key], venues.loc[venue_key]
     price = predict_price(model_name, a, v, hour)
     return [
+        artist_profile(a),
         result_card(
             a["artist_name"], price, v,
             f"Actual median across this artist's shows in our data: "
@@ -390,6 +406,33 @@ def genre_result(model_name, genre, pct, venue_key, hour):
     ]
 
 
+def artist_profile(a):
+    """The artist's own inputs to the model, next to its genre (fills the space the slider takes in 2b)."""
+    genre = a["genre"] if isinstance(a["genre"], str) else "unknown"
+    in_genre = known[known["genre"] == genre]
+    if pd.notna(a["listeners"]) and len(in_genre):
+        pct = f"{(in_genre['listeners'] < a['listeners']).mean() * 100:.0f}th"
+    else:
+        pct = "n/a"
+    plays = np.exp(a["log_plays_per_listener"]) if pd.notna(a["log_plays_per_listener"]) else np.nan
+    steps = [
+        (short_count(a["listeners"]) if pd.notna(a["listeners"]) else "n/a", "Last.fm listeners"),
+        (pct, f"popularity among {genre} artists"),
+        (f"{plays:,.0f}" if pd.notna(plays) else "n/a", "plays per listener (fan devotion)"),
+        (genre.replace("/", " / "), "genre (from Last.fm tags)"),
+        (f"{np.exp(a['log_artist_shows']):,.0f}", "shows listed for the artist (tour size)"),
+        (f"{a['n_in_data']:,}", "shows in our data"),
+    ]
+    return html.Div([
+        html.Div("What the model knows about this artist", className="funnel-label"),
+        html.Div([html.Div([html.Div(v, className="funnel-value" + (" funnel-value-sm" if len(v) > 8 else "")),
+                            html.Div(t, className="funnel-text")],
+                           className="funnel-step") for v, t in steps], className="pop-guide"),
+        html.Small("These are the artist's own inputs. Everything else comes from the Step 1 venue and time.",
+                   className="text-muted d-block mt-1"),
+    ], className="mt-3 sim-context")
+
+
 def short_count(n):
     return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:,.0f}k"
 
@@ -413,7 +456,7 @@ def popularity_guide(genre, pct, listeners):
             f"(similar to {nearest['artist_name'].iloc[0]}).",
             className="text-muted d-block mt-1"
         ),
-    ], className="mt-3")
+    ], className="mt-3 sim-context")
 
 
 @callback(

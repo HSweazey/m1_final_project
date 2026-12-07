@@ -10,8 +10,8 @@ scikit-learn version differs).
     Linear (OLS)     11_linear           one-hot (drop first), standardized
     Lasso            10B_enet_selected    alpha 0.001
     Ridge            10B_enet_selected    alpha 0.003
-    Elastic net      10B_enet_selected    l1_ratio 0.75, alpha 0.001
-    KNN regression   12_knn              Gower distance, w_cat 0.1, k 25
+    Elastic Net      10B_enet_selected    l1_ratio 0.75, alpha 0.001
+    KNN Regression   12_knn              Gower distance, w_cat 0.1, k 25
 
 Data: app_data/model_table_selected.csv, a copy of data/model_table_selected.csv
 (rebuild with build_app_data.py). Run this file to print the scores and check
@@ -40,14 +40,14 @@ TARGET = "log_price"
 CATEGORICAL = ["genre", "region", "weekday", "time_of_day", "month"]
 BINARY = ["is_weekend", "is_vegas", "on_tour", "sg_unmatched"]
 
-DEFAULT_MODEL = "KNN regression"
-MODEL_NAMES = ["KNN regression", "Linear (OLS)", "Lasso", "Ridge", "Elastic net"]
+DEFAULT_MODEL = "KNN Regression"
+MODEL_NAMES = ["KNN Regression", "Linear (OLS)", "Lasso", "Ridge", "Elastic Net"]
 MODEL_NOTES = {
-    "KNN regression": "Averages the 25 most similar training shows (Gower distance, 12_knn)",
+    "KNN Regression": "Averages the 25 most similar training shows (Gower distance, 12_knn)",
     "Linear (OLS)": "One straight-line effect per feature (11_linear)",
     "Lasso": "Linear, with a penalty that can drop features (alpha 0.001, 10B_enet_selected)",
     "Ridge": "Linear, with a penalty that shrinks every coefficient (alpha 0.003, 10B_enet_selected)",
-    "Elastic net": "Mix of lasso and ridge (l1_ratio 0.75, alpha 0.001, 10B_enet_selected)",
+    "Elastic Net": "Mix of lasso and ridge (l1_ratio 0.75, alpha 0.001, 10B_enet_selected)",
 }
 
 # ---------------------------------------------------------------------------
@@ -102,11 +102,11 @@ def penalized(alpha, l1_ratio):
 
 def build_models():
     return {
-        "KNN regression": gower_knn(k=25, w_cat=0.1),
+        "KNN Regression": gower_knn(k=25, w_cat=0.1),
         "Linear (OLS)": make_pipeline(linear_prep(drop_first=True), LinearRegression()),
         "Lasso": penalized(alpha=0.001, l1_ratio=1.0),
         "Ridge": penalized(alpha=0.003, l1_ratio=0.0),
-        "Elastic net": penalized(alpha=0.001, l1_ratio=0.75),
+        "Elastic Net": penalized(alpha=0.001, l1_ratio=0.75),
     }
 
 
@@ -118,7 +118,7 @@ MODELS = {name: m.fit(X_train, y_train) for name, m in build_models().items()}
 def _scores():
     rows = []
     base = np.full(len(y_test), y_train.mean())
-    rows.append({"Model": "Baseline (predict the average)",
+    rows.append({"Model": "Baseline (Predict the Average)",
                  "CV RMSE (log)": np.nan,
                  "Test RMSE (log)": root_mean_squared_error(y_test, base),
                  "Test R²": r2_score(y_test, base),

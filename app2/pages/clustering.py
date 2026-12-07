@@ -5,7 +5,8 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 from pathlib import Path
-from theme import PLOT_TEMPLATE
+from theme import PLOT_TEMPLATE, COLORS
+from components import section, stat_card, fit_fig, chart, table_block, findings, step_title, nice_table
 
 from pathlib import Path
 
@@ -29,7 +30,8 @@ FEATS = [
     "log_median_income",
     "log_listings_vs_venue",
     "log_plays_per_listener",
-    "log_sg_upcoming_events"
+    "log_sg_upcoming_events",
+    "log_artist_shows"
 ]
 
 # Standardize the selected numeric features
@@ -72,8 +74,8 @@ TYPE_ORDER = [
 ]
 
 TYPE_COLORS = {
-    TYPE_ORDER[0]: "#E57100",
-    TYPE_ORDER[1]: "#3E6FB0"
+    TYPE_ORDER[0]: COLORS[1],
+    TYPE_ORDER[1]: COLORS[0]
 }
 
 # 1. Cluster size distribution
@@ -87,14 +89,13 @@ size_fig = px.pie(
     color="show_type",
     color_discrete_map=TYPE_COLORS,
     category_orders={"show_type": TYPE_ORDER},
-    title="Distribution of Concert Types",
+    title="How many shows are in each type",
     hole=0.4,
     template=PLOT_TEMPLATE
 )
 
-size_fig.update_traces(
-    textinfo="percent+value"
-)
+size_fig.update_traces(textinfo="percent+value", marker=dict(line=dict(color="#1d2b33", width=1.5)))
+fit_fig(size_fig, height=380, left=20, bottom=20, legend_top=True)
 
 # 2. Concert cluster scatterplot
 scatter_fig = px.scatter(
@@ -109,7 +110,7 @@ scatter_fig = px.scatter(
     log_x=True,
     log_y=True,
     opacity=0.5,
-    title="Concert Types: Venue Size vs. Artist Popularity",
+    title="Venue size vs. artist popularity, by type",
     template=PLOT_TEMPLATE,
     labels={
         "venue_listings": "Venue's Usual Resale Listings",
@@ -117,6 +118,8 @@ scatter_fig = px.scatter(
         "show_type": "Concert Type"
     }
 )
+
+fit_fig(scatter_fig, height=380, legend_top=True)
 
 # 3. Ticket price distribution by cluster
 price_fig = px.box(
@@ -127,7 +130,7 @@ price_fig = px.box(
     color_discrete_map=TYPE_COLORS,
     category_orders={"show_type": TYPE_ORDER},
     log_y=True,
-    title="Ticket Prices by Concert Type",
+    title="Ticket prices by show type",
     template=PLOT_TEMPLATE,
     labels={
         "show_type": "Concert Type",
@@ -135,7 +138,9 @@ price_fig = px.box(
     }
 )
 
-price_fig.update_layout(showlegend=False)
+price_fig.update_layout(showlegend=False, xaxis_title=None)
+price_fig.update_yaxes(tickvals=[10, 20, 50, 100, 200, 500], ticktext=["$10", "$20", "$50", "$100", "$200", "$500"])
+fit_fig(price_fig, height=380)
 
 # 4. Cluster summary table
 summary = df.groupby("show_type").agg(
@@ -156,6 +161,7 @@ summary.columns = [
 ]
 
 summary = summary.round(2)
+summary["Median Artist Listeners"] = summary["Median Artist Listeners"].map(lambda v: f"{v:,.0f}")
 
 # 5. Evaluate different numbers of clusters
 from sklearn.metrics import silhouette_score
@@ -191,11 +197,13 @@ elbow_fig = px.line(
     x="K",
     y="WCSS",
     markers=True,
-    title="Elbow Method",
-    template=PLOT_TEMPLATE
+    title="Elbow method: within-cluster spread (WCSS)",
+    template=PLOT_TEMPLATE,
+    color_discrete_sequence=[COLORS[0]],
 )
 
 elbow_fig.update_xaxes(dtick=1)
+fit_fig(elbow_fig)
 
 # 7. Silhouette score plot
 silhouette_fig = px.line(
@@ -203,87 +211,98 @@ silhouette_fig = px.line(
     x="K",
     y="Silhouette",
     markers=True,
-    title="Silhouette Scores by Number of Clusters",
-    template=PLOT_TEMPLATE
+    title="Silhouette score by number of clusters",
+    template=PLOT_TEMPLATE,
+    color_discrete_sequence=[COLORS[2]],
 )
 
 silhouette_fig.update_xaxes(dtick=1)
+fit_fig(silhouette_fig)
+
+# Headline numbers
+_n = summary.set_index("Concert Type")["Concerts"]
+_p = summary.set_index("Concert Type")["Median Price ($)"]
 
 # 8. Page layout
 layout = dbc.Container([
 
-    html.H2("Concert Clustering"),
-
-    html.P(
-        "K-means clustering identifies groups of concerts "
-        "based on seven standardized numeric features, "
-        "without using ticket prices."
-    ),
-
     dbc.Row([
-        dbc.Col([
-            dcc.Graph(figure=size_fig),
-            html.P(
-                "This chart shows the number and percentage "
-                "of concerts assigned to each cluster."
-            )
-        ], md=5),
+        stat_card("Show types (K)", "2", "best silhouette, elbow agrees", n=5),
+        stat_card("Big venues, popular artists", f"{int(_n[TYPE_ORDER[1]]):,}", f"median ${_p[TYPE_ORDER[1]]:,.0f}", n=2),
+        stat_card("Small venues, less popular", f"{int(_n[TYPE_ORDER[0]]):,}", f"median ${_p[TYPE_ORDER[0]]:,.0f}", n=1),
+        stat_card("Genre KNN accuracy", "30%", "vs. 19% by chance", n=3),
+    ], className="g-3 mt-1"),
 
-        dbc.Col([
-            dcc.Graph(figure=scatter_fig),
-            html.P(
-                "This scatterplot illustrates how concerts are "
-                "grouped based on typical venue resale listings "
-                "and artist popularity."
-            )
-        ], md=7)
-    ], className="mb-4"),
+    html.Div([
+        html.Div("What this is", className="part-tag"),
+        html.Div([
+            html.H3("Are there natural types of concerts?", className="part-title"),
+            html.P("K-means groups the training shows using eight standardized numeric features, without "
+                   "ever seeing ticket prices. If the groups still price differently, they capture something "
+                   "real about the market. Below that, a KNN classifier checks whether genre can be guessed "
+                   "from the other features.", className="mb-0"),
+        ]),
+    ], className="part-banner"),
 
-    dbc.Row([
-        dbc.Col([
-            dcc.Graph(figure=price_fig),
-            html.P(
-                "This boxplot compares the distribution of "
-                "median resale ticket prices across the two clusters."
-            )
-        ], md=12)
-    ], className="mb-4"),
+    # Step 1: choose K
+    dbc.Row(dbc.Col(section(step_title("1", "Choose the Number of Groups"), "sec-1", [
+        dbc.Row([
+            dbc.Col(chart(elbow_fig, [
+                "How tightly shows sit around their group center for K = 1 to 10. Lower is tighter.",
+                "There's no sharp bend, but the drop slows after K = 2.",
+            ]), lg=6),
+            dbc.Col(chart(silhouette_fig, [
+                "How clearly each show belongs to its own group rather than the next one. Higher is better.",
+                "K = 2 scores highest, so we use two show types.",
+            ]), lg=6),
+        ], className="g-3"),
+    ])), className="g-3 mt-1"),
 
-    html.H4("Cluster Characteristics"),
+    # Step 2: the two types
+    dbc.Row(dbc.Col(section(step_title("2", "Meet the Two Show Types"), "sec-2", [
+        dbc.Row([
+            dbc.Col(chart(size_fig, [
+                "How the training shows split between the two types.",
+            ]), lg=6),
+            dbc.Col(chart(scatter_fig, [
+                "Each dot is a show, placed by its venue's usual listings and the artist's Last.fm listeners.",
+                "The two types separate mostly along venue size and artist popularity, with a fuzzy border.",
+            ]), lg=6),
+        ], className="g-3"),
+    ])), className="g-3 mt-1"),
 
-    dbc.Table.from_dataframe(
-        summary,
-        striped=True,
-        bordered=True,
-        hover=True,
-        responsive=True
-    ),
+    # Step 3: do they price differently
+    dbc.Row(dbc.Col(section(step_title("3", "Check Whether the Types Price Differently"), "sec-3", [
+        dbc.Row([
+            dbc.Col(chart(price_fig, [
+                "Resale prices for each type (log scale). Price was not used to make the groups.",
+                "Big-venue shows sell for more, so the types pick up a real price difference.",
+            ]), lg=6),
+            dbc.Col(table_block("Cluster characteristics", nice_table(summary),
+                                "Median price, venue score, venue size and artist popularity for each type."),
+                    lg=6),
+        ], className="g-3"),
+        findings([
+            "The two types are more like two ends of a range than separate groups: the border between them "
+            "is fuzzy.",
+            "Even without seeing prices, the type alone explains about 13% of the variation in log price.",
+        ]),
+    ])), className="g-3 mt-1"),
 
-    html.P(
-        "This table summarizes the key characteristics of each "
-        "cluster, including ticket prices, venue characteristics, "
-        "and artist popularity."
-    ),
+    # KNN genre classification
+    dbc.Row(dbc.Col(section("KNN Genre Classification (13_knn_genre)", "sec-4", [
+        html.P("A KNN classifier tries to guess a show's genre from its other traits and price, on artists it "
+               "never saw in training."),
+        dbc.Row([
+            stat_card("KNN accuracy", "30%", "test artists", n=3),
+            stat_card("Baseline", "19%", "always guess the most common genre", n=1),
+            stat_card("Genres", "11", "collapsed from Last.fm tags", n=2),
+        ], className="g-3 mb-2"),
+        findings([
+            "KNN beats the baseline, so the other features say a little about genre.",
+            "It's still wrong most of the time, so genre can't be read off the other features. That's why "
+            "genre stays in the price models as its own feature.",
+        ]),
+    ])), className="g-3 mt-1"),
 
-    html.H4("Selecting the Number of Clusters"),
-
-    dbc.Row([
-        dbc.Col([
-            dcc.Graph(figure=elbow_fig),
-            html.P(
-                "This graph helps identify an appropriate number "
-                "of clusters by examining the decrease in WCSS."
-            )
-        ], md=6),
-
-        dbc.Col([
-            dcc.Graph(figure=silhouette_fig),
-            html.P(
-                "This graph evaluates how well concerts fit "
-                "within their assigned clusters and how distinct "
-                "the clusters are from one another."
-            )
-        ], md=6)
-    ], className="mb-4")
-
-], fluid=True)
+], fluid=True, className="hp-page")
